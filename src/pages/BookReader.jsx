@@ -184,11 +184,16 @@ function BookReader() {
 						await refreshUser();
 
             // Refetch chapter data
-            const chapterResponse = await api.get(`/books/${bookId}/chapters/${chapterId}`);
-            setChapterData((prev) => ({
-                ...prev,
-                chapter: chapterResponse.data.data
-            }));
+            const chapterResponse = await api.get(`/books/${bookId}/chapters/${chapterData.chapter.chapterNo}`);
+            const unlockedData = chapterResponse.data.data;
+						setChapterData((prev) => ({
+							...prev,
+							chapter: {
+								...prev.chapter,
+								...(unlockedData.chapter || unlockedData),
+								isLocked: false,
+							},
+						}));
         } catch (err) {
             const errorMessage = err.response?.data?.message || "Failed to unlock chapter.";
             setUnlockError(errorMessage);
