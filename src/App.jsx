@@ -6,7 +6,7 @@ import NavbarSticky from './components/Navbar';
 import Footer from './components/Footer'; 
 import ScrollToTop from "./components/ScrollToTop";
 import NetworkStatusAlert from './components/NetworkStatusAlert';
-import SignUpBanner from './components/SignUpBanner';
+// import SignUpBanner from './components/SignUpBanner';
 import Home from './pages/Home';
 import BookDetails from './pages/BookDetails';
 import BookReader from './pages/BookReader';
@@ -22,6 +22,9 @@ import Library from "./pages/Library";
 import Terms from './pages/Terms'; 
 import Privacy from './pages/Privacy';
 import ContactUs from './pages/ContactUs';
+import Rewards from './pages/Rewards';
+import VerifyEmail from './pages/VerifyEmail';
+import Leaderboard from './pages/Leaderboard';
 import { useAuth } from "./context/useAuth";
 import 'animate.css';
 import "./App.css"
@@ -97,6 +100,18 @@ function App() {
       case pathname === "/privacy":
         title = "Privacy Policy - Novel Angel";
         break;
+      case pathname === "/contact-us":
+        title = "Contact Us - Novel Angel";
+        break;
+      case pathname === "/verify-email":
+        title = "Verify Your Email - Novel Angel";
+        break;
+      case pathname === "/rewards":
+        title = "Rewards - Novel Angel";
+        break;
+      case pathname === "/leaderboard":
+        title = "Leaderboard - Novel Angel";
+        break;
       default:
         title = "Novel Angel - Read Novels Online";
     }
@@ -131,7 +146,7 @@ function App() {
   return (
   <div className="flex flex-col min-h-screen relative">
     {/* NEW: banner only when logged out */}
-    {showFooterAndNav && !isAuthenticated && <SignUpBanner />}
+    {/* {showFooterAndNav && !isAuthenticated && <SignUpBanner />} */}
 
     {/* Navbar */}
     {showFooterAndNav && <NavbarSticky />}
@@ -161,6 +176,9 @@ function App() {
             <Route path="/buy-coins" element={<BuyCoins />} />
             <Route path="/payment/success" element={<PaymentSuccess />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/rewards" element={<Rewards />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/library" element={<Library />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
