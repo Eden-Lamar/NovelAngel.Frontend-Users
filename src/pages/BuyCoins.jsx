@@ -151,13 +151,22 @@ function BuyCoins() {
                     {isProfileLoading ? (
                         null
                     ) : (
-                        <div className="flex items-center justify-center gap-2">
-                            <span className="text-gray-700 dark:text-gray-300 font-medium">Your Coins:</span>
-                            <GiTwoCoins className="text-gold" />
-                            <span className=" text-gray-900 dark:text-gray-300">
-                                {userCoinBalance?.toLocaleString() || 0}
-                            </span>
-                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-4">
+													<div className="flex items-center gap-2">
+														<span className="text-gray-700 dark:text-gray-300 font-medium">Purchased Coins:</span>
+														<GiTwoCoins className="text-gold" />
+														<span className="font-bold text-gray-900 dark:text-gray-200">
+															{(auth?.user?.coinBalance ?? userCoinBalance ?? 0).toLocaleString()}
+														</span>
+													</div>
+													<span className="text-gray-500">|</span>
+													<div className="flex items-center gap-2">
+														<span className="text-gray-700 dark:text-gray-300 font-medium">Bonus Coins:</span>
+														<span className="font-bold text-cyan-500">
+															{(auth?.user?.bonusCoinBalance ?? 0).toLocaleString()}
+														</span>
+													</div>
+												</div>
                     )}
 									</div>
 								)}
