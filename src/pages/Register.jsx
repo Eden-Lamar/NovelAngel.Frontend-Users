@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from "@heroui/input";
 import { Button } from "@heroui/button";
 import { Image } from "@heroui/image";
@@ -37,6 +37,12 @@ function Register() {
     const [serverError, setServerError] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     // const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+		const [searchParams] = useSearchParams();
+		const refFromUrl = searchParams.get('ref');
+		if (refFromUrl) {
+			sessionStorage.setItem('novelAngel_ref', refFromUrl);
+		}
+		const activeReferralCode = refFromUrl || sessionStorage.getItem('novelAngel_ref') || '';
 
     // React Hook Form setup
     const {
@@ -50,10 +56,11 @@ function Register() {
     const onSubmit = async (data) => {
         setServerError("");
 
-        const result = await registerUser(data.username, data.email, data.password);
+        const result = await registerUser(data.username, data.email, data.password, activeReferralCode);
 				
         if (result.success) {
            // Go back if possible, otherwise go home
+					sessionStorage.removeItem('novelAngel_ref');
 					if (window.history.state && window.history.state.idx > 0) {
 						navigate(-1);
 					} else {
@@ -88,6 +95,11 @@ function Register() {
                         )}
 
                         {/* Form */}
+                        {activeReferralCode && (
+                            <div className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-300">
+                                🎁 Referral code applied: {activeReferralCode} Verify your email after signup to claim +20 bonus coins!
+                            </div>
+                        )}
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                             <div className="flex flex-col gap-4 dark">
                                 <Input
@@ -197,7 +209,10 @@ function Register() {
                                     style={{"color": "transparent"}}
                                 />
                             }
-                            onClick={() => window.location.href =`${import.meta.env.VITE_API_BASE_URL}/user/auth/google`}
+                            onClick={() =>{
+														const query = activeReferralCode ? `?ref=${encodeURIComponent(activeReferralCode)}` : '';
+														window.location.href = `${import.meta.env.VITE_API_BASE_URL}/user/auth/google${query}`;
+													}}
                         >
                             Continue with Google
                         </Button>
