@@ -2,16 +2,18 @@ import { useState, useEffect, useRef } from "react";
 import api from '../api/axiosInstance';
 import { startCase, truncate, capitalize } from 'lodash';
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { FaHeart, FaRegEye, FaBookOpen, FaBookReader, FaLock, FaBookmark, FaLockOpen, FaPlay} from "react-icons/fa";
+import { FaHeart, FaRegEye, FaBookOpen, FaBookReader, FaLock, FaBookmark, FaLockOpen, FaPlay } from "react-icons/fa";
 import { IoIosShareAlt } from "react-icons/io";
 import { RiArrowDownWideFill } from "react-icons/ri";
 import { GiTwoCoins } from "react-icons/gi";
 import { GrDownload } from "react-icons/gr";
 import { PiSortAscendingBold , PiSortDescendingBold   } from "react-icons/pi";
+import { MdNotificationsActive, MdNotificationsOff } from "react-icons/md";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import { Card, CardBody } from "@heroui/card";
 import { Skeleton } from "@heroui/skeleton";
+import { Tooltip } from "@heroui/tooltip";
 // import {Link} from "@heroui/link";
 import AlertMessage from "../components/AlertMessage";
 import BookComments from '../components/BookComments';
@@ -30,12 +32,16 @@ function BookDetails() {
     const [activeTab, setActiveTab] = useState('chapters');
     const [isLiked, setIsLiked] = useState(false);
     const [isBookmarked, setIsBookmarked] = useState(false);
+		const [isSubscribedToAlerts, setIsSubscribedToAlerts] = useState(false);
+    const [isTogglingAlert, setIsTogglingAlert] = useState(false);
+		const [justActivatedBell, setJustActivatedBell] = useState(false);
 
 		// State to store the specific chapter the user left off at
     const [lastReadChapter, setLastReadChapter] = useState(null);
     
     const { auth, isAuthenticated } = useAuth(); // Set to null for anonymous access
 		// console.log("auth in BookDetails:", auth);
+		const isAdminUser = auth?.user?.role === 'admin';
 
 		// Refs for floating button logic
 		const startReadingButtonRef = useRef(null); // The static button in the UI
@@ -57,6 +63,7 @@ function BookDetails() {
             // the ID changes or auth status changes.
             // ---------------------------------------------------------
             setLastReadChapter(null);
+						setIsSubscribedToAlerts(false);
             try {
 							// 1. Fetch book first using the slug
 							const bookRes = await api.get(`/books/${slug}`);
@@ -79,7 +86,8 @@ function BookDetails() {
 										api.get(`/books/${bookId}/like-status`),
 										api.get(`/books/${bookId}/bookmark-status`),
 										// Fetch continue reading list to check progress
-										api.get('/user/continue-reading')
+										api.get('/user/continue-reading'),
+										api.get(`/books/${bookId}/notifications`),
 									];
 
 									// Fetch book details, like status, bookmark status, and continue reading list in parallel
@@ -87,7 +95,7 @@ function BookDetails() {
 									const likeRes = results[0];
 									const bookmarkRes = results[1];
 									const progressRes = results[2];
-	
+									const notificationRes = results[3];
 									// if (bookRes.status === "fulfilled") setBook(bookRes.value.data.data);
 									if (likeRes?.status === "fulfilled") setIsLiked(likeRes.value.data.isLiked);
 									if (bookmarkRes?.status === "fulfilled") setIsBookmarked(bookmarkRes.value.data.isBookmarked);
@@ -100,6 +108,11 @@ function BookDetails() {
 											if (currentProgress && currentProgress.lastChapter) {
 													setLastReadChapter(currentProgress.lastChapter);
 											}
+									}
+									if (notificationRes?.status === "fulfilled") {
+                        setIsSubscribedToAlerts(
+                            Boolean(notificationRes.value.data?.data?.isReceivingAlerts)
+                        );
 									}
 								}
 								
@@ -194,6 +207,42 @@ function BookDetails() {
 					setIsBookmarked(prevBookmarked);
 					setError(err.response?.data?.message || "Unable to bookmark this book.");
 				}
+    };
+
+		// Toggle Chapter Email Notifications (requires reader authentication)
+    const handleToggleNotifications = async () => {
+        if (!isAuthenticated) {
+            setError("Please log in to manage chapter email alerts.");
+            return;
+        }
+
+        if (isAdminUser) {
+            setError("Admin accounts do not receive reader chapter alerts.");
+            return;
+        }
+
+        if (isTogglingAlert) return;
+
+        const prevSubscribed = isSubscribedToAlerts;
+        const nextSubscribed = !prevSubscribed;
+
+        // Optimistically update UI + trigger bell ring only when turning ON
+        setIsSubscribedToAlerts(nextSubscribed);
+				setJustActivatedBell(nextSubscribed);
+        setIsTogglingAlert(true);
+
+        try {
+            const res = await api.patch(`/books/${book._id}/notifications`, {
+                subscribe: nextSubscribed,
+            });
+            setIsSubscribedToAlerts(Boolean(res.data?.data?.isReceivingAlerts));
+        } catch (err) {
+            // Revert on failure
+            setIsSubscribedToAlerts(prevSubscribed);
+            setError(err.response?.data?.message || "Unable to update notification settings.");
+        } finally {
+            setIsTogglingAlert(false);
+        }
     };
 
 		const handleShare = async () => {
@@ -488,52 +537,91 @@ function BookDetails() {
                         </Card>
                     ) : null}
 
-                    {/* Action Buttons */}
+                   {/* Action Buttons (Bookmark, Like, Chapter Alerts Bell, Share) */}
                     {loading ? (
-                        <div className="flex gap-2">
-                            <Skeleton className="flex-1 h-10 rounded-lg" />
-                            <Skeleton className="flex-1 h-10 rounded-lg" />
-														<Skeleton className="flex-1 h-10 rounded-lg" />
+                        <div className="flex gap-2 justify-around">
+                            <Skeleton className="w-10 h-10 rounded-lg" />
+                            <Skeleton className="w-10 h-10 rounded-lg" />
+                            <Skeleton className="w-10 h-10 rounded-lg" />
+                            <Skeleton className="w-10 h-10 rounded-lg" />
                         </div>
                     ) : 
 											book && (
-                        <div className="flex justify-around">
-                            <Button
-                                color={isBookmarked ? 'success' : 'default'}
-                                variant={isBookmarked ? 'faded' : 'bordered'}
-																isIconOnly
-																aria-label="bookmark"
-                                // className="flex-1"
-                                // startContent={<FaBookmark />}
-                                onClick={handleToggleBookmark}
-                                isDisabled={!auth}
-                            >
-                                <FaBookmark />
-                            </Button>
-                            <Button
-                                color={isLiked ? 'danger' : 'default'}
-                                variant={isLiked ? 'faded' : 'bordered'}
-																isIconOnly
-																aria-label="Like"
-                                // className="flex-1"
-                                // startContent={<FaHeart />}
-                                onClick={handleToggleLike}
-                                isDisabled={!auth}
-                            >
-                                <FaHeart />
-                            </Button>
-														<Button
-																color="default"
-																variant="faded"
-																isIconOnly
-																aria-label="share"
-																// className="flex-1"
-																// startContent={<FaShareAlt />}
-																onClick={handleShare}
-															>
-																<IoIosShareAlt className="text-lg"/>
-														</Button>
-													</div>
+                        <div className="flex justify-around items-center">
+                            <Tooltip content={isBookmarked ? "Remove Bookmark" : "Bookmark Novel"}>
+                                <Button
+                                    color={isBookmarked ? 'success' : 'default'}
+                                    variant={isBookmarked ? 'faded' : 'bordered'}
+                                    isIconOnly
+                                    aria-label="bookmark"
+                                    onClick={handleToggleBookmark}
+                                    isDisabled={!auth}
+                                >
+                                    <FaBookmark />
+                                </Button>
+                            </Tooltip>
+
+                            <Tooltip content={isLiked ? "Unlike Novel" : "Like Novel"}>
+                                <Button
+                                    color={isLiked ? 'danger' : 'default'}
+                                    variant={isLiked ? 'faded' : 'bordered'}
+                                    isIconOnly
+                                    aria-label="Like"
+                                    onClick={handleToggleLike}
+                                    isDisabled={!auth}
+                                >
+                                    <FaHeart />
+                                </Button>
+                            </Tooltip>
+
+                            {/* Chapter Release Email Alert Toggle */}
+                            {!isAdminUser && (
+                                <Tooltip
+                                    content={
+                                        !auth
+                                            ? "Log in to enable chapter email alerts"
+                                            : isSubscribedToAlerts
+                                            ? "Chapter email alerts ON (Click to mute)"
+                                            : "Get email alerts for new chapters"
+                                    }
+                                >
+                                    <Button
+                                        color={isSubscribedToAlerts ? 'warning' : 'default'}
+                                        variant={isSubscribedToAlerts ? 'faded' : 'bordered'}
+                                        isIconOnly
+                                        aria-label={
+                                            isSubscribedToAlerts
+                                                ? "Mute chapter email alerts"
+                                                : "Enable chapter email alerts"
+                                        }
+                                        onClick={handleToggleNotifications}
+                                        isDisabled={!auth || isTogglingAlert}
+                                    >
+                                        {isSubscribedToAlerts ? (
+                                            <MdNotificationsActive 
+																							onAnimationEnd={() => setJustActivatedBell(false)}
+																							className={`text-blue-400 text-xl ${
+																								justActivatedBell ? "animate__animated animate__swing" : ""
+																						}`} />
+                                        ) : (
+                                            <MdNotificationsOff className="text-gray-400 text-xl" />
+                                        )}
+                                    </Button>
+                                </Tooltip>
+                            )}
+
+                            <Tooltip content="Share Novel">
+                                <Button
+                                    color="default"
+                                    variant="faded"
+                                    isIconOnly
+                                    aria-label="share"
+                                    onClick={handleShare}
+                                >
+                                    <IoIosShareAlt className="text-lg" />
+                                </Button>
+                            </Tooltip>
+                        </div>
 													)}
                     
                 </div>
