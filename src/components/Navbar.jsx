@@ -10,7 +10,8 @@ import { CiSearch, CiCloudMoon  } from "react-icons/ci";
 import { PiCloudSun } from "react-icons/pi";
 import { RiShieldStarLine } from "react-icons/ri";
 import { useAuth } from "../context/useAuth";
-import logo from "../assets/logo.png";
+// import logo from "../assets/logo.png";
+import NewBadge from "./NewBadge";
 
 
 function NavbarSticky() {
@@ -50,6 +51,7 @@ function NavbarSticky() {
   const user = auth?.user;
   const isAdmin = user?.role === 'admin'; // Check for admin role
   const coins = user?.coinBalance;
+  const bonusCoins = user?.bonusCoinBalance ?? 0;
   const avatar = user?.avatar; 
 
   console.log("auth", auth)
@@ -67,11 +69,13 @@ function NavbarSticky() {
     { name: "Home", path: "/" },
     { name: "Novels", path: "/novels" },
     { name: "Genres", path: "/genres" },
+    { name: "Rewards", path: "/rewards", isNew: true, badgeVariant: "brand" },
+    { name: "Leaderboard", path: "/leaderboard", isNew: true, badgeVariant: "crimson" },
     { name: "Buy Coins", path: "/buy-coins" },
   ];
 
   const menuItems = isAdmin
-    ? baseMenuItems.filter(item => item.name !== "Buy Coins")
+    ? baseMenuItems.filter(item => item.name !== "Buy Coins" && item.name !== "Rewards")
     : baseMenuItems;
 
   return (
@@ -94,13 +98,13 @@ function NavbarSticky() {
       <NavbarContent className="md:hidden " justify="center">
         <NavbarBrand as={Link} to="/" className="group">
           <img
-            src={logo}
+            src= "https://novel-angel.s3.sa-east-1.amazonaws.com/novel-angel-lady-only-compressed.png"
             alt="Novel Angel Logo"
-            className="h-10 w-auto mr-1 group-hover:scale-110"
+            className="h-14 w-auto mr-1 group-hover:scale-110"
           />
-          <span className="text-2xl font-vibes font-[900] text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 px-1">
+          {/* <span className="text-2xl font-vibes font-[900] text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 px-1">
             Novel Angel
-          </span>
+          </span> */}
         </NavbarBrand>
       </NavbarContent>
 
@@ -108,13 +112,18 @@ function NavbarSticky() {
       <NavbarContent className="hidden md:flex" justify="start">
         <NavbarBrand as={Link} to="/" className="group">
           <img
-            src={logo}
+            src= "https://novel-angel.s3.sa-east-1.amazonaws.com/novel-angel-lady-only-compressed.png"
             alt="Novel Angel Logo"
-            className="h-14 w-auto mr-1 group-hover:scale-105"
+            className="h-18 w-auto mr-1 group-hover:scale-105"
           />
-          <span className="px-1 text-3xl font-extrabold font-vibes text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500">
+          <img
+            src= "https://novel-angel.s3.sa-east-1.amazonaws.com/novel-angel-text-only-compressed.png"
+            alt="Novel Angel Logo"
+            className="h-10 w-auto mr-1 group-hover:scale-105"
+          />
+          {/* <span className="px-1 text-3xl font-extrabold font-vibes text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500">
             Novel Angel
-          </span>
+          </span> */}
         </NavbarBrand>
       </NavbarContent>
 
@@ -122,66 +131,24 @@ function NavbarSticky() {
       <NavbarContent 
           justify="center"
           className="hidden md:flex gap-4 flex-1">
-        <NavbarItem>
-          <NavLink
-            to="/"
-            className={({ isActive }) =>
-              `text-base font-medium px-3 rounded-md transition-colors ${
-                isActive
-                  ? "text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500"
-                  : "text-gray-500 hover:text-gold"
-              }`
-            }
-          >
-            Home
-          </NavLink>
-        </NavbarItem>
-        <NavbarItem>
-          <NavLink
-            to="/novels"
-            className={({ isActive }) =>
-              `text-base font-medium px-3 rounded-md transition-colors ${
-                isActive
-                  ? "text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500"
-                  : "text-gray-500 hover:text-gold"
-              }`
-            }
-          >
-            Novels
-          </NavLink>
-        </NavbarItem>
-        <NavbarItem>
-          <NavLink
-            to="/genres"
-            className={({ isActive }) =>
-              `text-base font-medium px-3 rounded-md transition-colors ${
-                isActive
-                  ? "text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500"
-                  : "text-gray-500 hover:text-gold"
-              }`
-            }
-          >
-            Genres
-          </NavLink>
-        </NavbarItem>
-
-        {/* Hide "Buy Coins" for Admins */}
-        {!isAdmin && (
-          <NavbarItem>
-            <NavLink
-              to="/buy-coins"
-              className={({ isActive }) =>
-                `text-base font-medium px-3 rounded-md transition-colors ${
-                  isActive
-                    ? "text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500"
-                    : "text-gray-500 hover:text-gold"
-                }`
-              }
-            >
-              Buy Coins
-            </NavLink>
+        {menuItems.map((item) => (
+          <NavbarItem key={item.path}>
+            <NewBadge show={item.isNew} variant={item.badgeVariant || "brand"}>
+              <NavLink
+                to={item.path}
+                className={({ isActive }) =>
+                  `text-base font-medium px-3 rounded-md transition-colors ${
+                    isActive
+                      ? "text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500"
+                      : "text-gray-500 hover:text-gold"
+                  }`
+                }
+              >
+                {item.name}
+              </NavLink>
+            </NewBadge>
           </NavbarItem>
-        )}
+        ))}
       </NavbarContent>
 
       {/* Mobile - Avatar Only (show only if logged in) */}
@@ -207,7 +174,7 @@ function NavbarSticky() {
                 <p className="font-semibold">{user?.email}</p>
               </DropdownItem>
 
-              {/* ✅ Conditionally show Coins or Admin Status */}
+              {/* Conditionally show Dual Wallet Coins or Admin Status */}
                 {isAdmin ? (
                   <DropdownItem key="admin-status" className="h-10 gap-2">
                     <div className="flex items-center gap-2">
@@ -216,13 +183,17 @@ function NavbarSticky() {
                     </div>
                   </DropdownItem>
                 ) : (
-                <DropdownItem key="coins" className="h-10 gap-2">
-                  <div className="flex items-center gap-2">
-                    <GiTwoCoins className="text-lg text-yellow-500" />
-                    
-                    <span className="font-semibold">{coins} Coins</span>
-                  </div>
-                </DropdownItem>
+                <DropdownItem key="coins" as={Link} to="/rewards" className="h-12 gap-2">
+                    <div className="flex items-center justify-between w-full">
+                      <span className="flex items-center gap-1.5 font-semibold">
+                        <GiTwoCoins className="text-lg text-yellow-500" />
+                        {coins.toLocaleString()} Coins
+                      </span>
+                      <span className="text-xs font-semibold text-cyan-500">
+                        +{bonusCoins.toLocaleString()} Bonus
+                      </span>
+                    </div>
+                  </DropdownItem>
               )}
 
               <DropdownItem key="theme" onClick={toggleTheme}>
@@ -248,14 +219,17 @@ function NavbarSticky() {
                   </DropdownItem>
               )}
 
-              <DropdownItem key="my-profile" as={Link} to="/profile">My profile</DropdownItem>
-              <DropdownItem key="library" as={Link} to="/library">My Library</DropdownItem>
-              <DropdownItem key="logout" color="danger" onClick={logout}>
-                Log Out
-              </DropdownItem>
-            </DropdownMenu>
-          </Dropdown>
-        </NavbarItem>
+                <DropdownItem key="my-profile" as={Link} to="/profile">My Profile</DropdownItem>
+                <DropdownItem key="library" as={Link} to="/library">My Library</DropdownItem>
+                {!isAdmin && (
+                  <DropdownItem key="rewards" as={Link} to="/rewards">Rewards Hub</DropdownItem>
+                )}
+                <DropdownItem key="logout" color="danger" onClick={logout}>
+                  Log Out
+                </DropdownItem>
+              </DropdownMenu>
+            </Dropdown>
+          </NavbarItem>
       </NavbarContent>
       )}
 
@@ -304,16 +278,31 @@ function NavbarSticky() {
       {/* Coins + Avatar (only show if logged in) */}
         {isAuthenticated ? (
           <>
-          {/* Conditionally show Coins or Admin Badge */}
+          {/* Dual-Wallet Coins or Admin Badge */}
             {isAdmin ? (
               <NavbarItem className="flex items-center gap-1">
                 <RiShieldStarLine className="text-lg text-amber-500" />
                 <span className="text-sm font-semibold text-amber-500">Admin</span>
               </NavbarItem>
             ) : (
-              <NavbarItem className="flex items-center gap-1">
-                <GiTwoCoins className="text-lg text-gold" />
-                <span className="text-sm font-semibold">{coins}</span>
+              <NavbarItem className="flex items-center gap-3">
+                <Link
+                  to="/buy-coins"
+                  title="Purchased Coins (Never Expire)"
+                  className="flex items-center gap-1 hover:opacity-80 transition-opacity"
+                >
+                  <GiTwoCoins className="text-lg text-gold" />
+                  <span className="text-sm font-semibold">{coins.toLocaleString()}</span>
+                </Link>
+                <Link
+                  to="/rewards"
+                  title="Bonus Coins (Expire Monthly)"
+                  className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/40 hover:bg-cyan-500/20 transition-colors"
+                >
+                  <span className="text-xs font-bold text-cyan-500">
+                    +{bonusCoins.toLocaleString()} Bonus
+                  </span>
+                </Link>
               </NavbarItem>
             )}
 
@@ -346,6 +335,9 @@ function NavbarSticky() {
 
                   <DropdownItem key="my-profile" as={Link} to="/profile">My profile</DropdownItem>
                   <DropdownItem key="library"  as={Link} to="/library">My Library</DropdownItem>
+                  {!isAdmin && (
+                    <DropdownItem key="rewards" as={Link} to="/rewards">Rewards Hub</DropdownItem>
+                  )}
                   <DropdownItem key="logout" color="danger" onClick={logout}>
                     Log Out
                   </DropdownItem>
@@ -390,19 +382,25 @@ function NavbarSticky() {
       <NavbarMenu className="">
         {menuItems.map((item, index) => (
           <NavbarMenuItem key={`${item.name}-${index}`} className="pt-10 ">
-            <NavLink
-              to={item.path}
-              onClick={() => setIsMenuOpen(false)}
-              className={({ isActive }) =>
-                `w-full text-lg py-2 ${
-                  isActive
-                    ? "text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 font-semibold"
-                    : "text-gray-600 dark:text-gray-400"
-                }`
-              }
+            <NewBadge
+              show={item.isNew}
+              variant={item.badgeVariant || "brand"}
+              position="top-right"
             >
-              {item.name}
-            </NavLink>
+              <NavLink
+                to={item.path}
+                onClick={() => setIsMenuOpen(false)}
+                className={({ isActive }) =>
+                  `w-full text-lg py-2 ${
+                    isActive
+                      ? "text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 font-semibold"
+                      : "text-gray-600 dark:text-gray-400"
+                  }`
+                }
+              >
+                {item.name}
+              </NavLink>
+            </NewBadge>
           </NavbarMenuItem>
         ))}
         
