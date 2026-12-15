@@ -223,11 +223,11 @@ function Hero({ books, loading }) {
         }
 
         .swiper-pagination-bullet {
-          background: #FFD700;
+          background: #E4883E;
         }
 
         .swiper-pagination-bullet-active {
-          background: #FFD700;
+          background: #E4883E;
         }
 
         .swiper-slide {
