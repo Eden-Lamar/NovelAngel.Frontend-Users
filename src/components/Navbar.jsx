@@ -6,7 +6,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { Button } from "@heroui/button";
 import { GiTwoCoins } from "react-icons/gi";
 import { useState, useEffect } from "react";
-import { CiSearch, CiCloudMoon  } from "react-icons/ci";
+import { CiCloudMoon  } from "react-icons/ci";
 import { PiCloudSun } from "react-icons/pi";
 import { RiShieldStarLine } from "react-icons/ri";
 import { useAuth } from "../context/useAuth";
