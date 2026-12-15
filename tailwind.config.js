@@ -15,7 +15,7 @@ export default {
 				'custom-striped-light': 'repeating-linear-gradient(-45deg, #ffffff, #ffffff 14px,#f8f8f8 14px,#f8f8f8 15px)',
 			},
 			colors: {
-				gold: '#FFD700', // Define gold color shade
+				gold: '#E4883E', // Define gold color shade #FFD700
 			},
 			fontFamily: {
 				vibes: ['"Great Vibes"', 'cursive'],
