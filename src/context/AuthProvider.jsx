@@ -58,14 +58,15 @@ export const AuthProvider = ({ children }) => {
 				}
 		};
 
-		const register = async (username, email, password) => {
+		const register = async (username, email, password, referralCode = '') => {
 			setLoading(true);
 			try {
 				const response = await api.post('/user/register', {
 						username,
 						email,
 						password,
-						role: 'user' // Default role
+						role: 'user', // Default role
+						...(referralCode?.trim() ? { referralCode: referralCode.trim() } : {}),
 				});
 
 				if (response.data.status === 'success') {
