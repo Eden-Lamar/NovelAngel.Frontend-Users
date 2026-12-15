@@ -12,6 +12,7 @@ import { Input } from "@heroui/input";
 import {Avatar} from "@heroui/avatar";
 import AlertMessage from "../components/AlertMessage";
 import { useAuth } from "../context/useAuth"
+import SubscribedNovels from "../components/SubscribedNovels";
 
 function Profile() {
     const { auth } = useAuth();
@@ -22,6 +23,8 @@ function Profile() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
     const [previewUrl, setPreviewUrl] = useState(null);
+		const [resendingEmail, setResendingEmail] = useState(false);
+		const [verifyFeedback, setVerifyFeedback] = useState('');
     const fileInputRef = useRef(null);
 
     const DEFAULT_AVATAR = user?.username;
@@ -144,6 +147,20 @@ function Profile() {
         setPreviewUrl(null);
     };
 
+		// Resend email verification link
+		const handleResendVerification = async () => {
+			setResendingEmail(true);
+			setVerifyFeedback('');
+			try {
+				const res = await api.post('/user/resend-verification');
+				setVerifyFeedback(res.data.message || 'Verification email sent! Please check your inbox.');
+			} catch (err) {
+				setError(err.response?.data?.message || 'Could not resend verification email.');
+			} finally {
+				setResendingEmail(false);
+			}
+		};
+
     return (
         <main className="container mx-auto p-4 max-w-5xl">
             {/* Error Alert */}
@@ -250,10 +267,40 @@ function Profile() {
 																					<span>Admin</span>
 																			</div>
 																	) : (
-                                    <div className="flex items-center justify-center sm:justify-start gap-1">
-                                        <PiCoinsFill className="text-amber-500 text-sm" /> 
-                                        <span className="text-sm text-gray-600 dark:text-gray-400 tracking-tight">{user.coinBalance.toLocaleString() || 0} </span>
-                                    </div>
+                                    <>
+																			{/* Dual-Wallet Balance Display */}
+																			<div className="flex flex-wrap items-center justify-center sm:justify-start gap-3">
+																				<div className="flex items-center gap-1">
+																					<PiCoinsFill className="text-amber-500 text-base" />
+																					<span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+																						{(user.coinBalance ?? 0).toLocaleString()} Purchased Coins
+																					</span>
+																				</div>
+																				<span className="text-gray-400">•</span>
+																				<span className="text-sm font-semibold text-cyan-500">
+																					{(user.bonusCoinBalance ?? 0).toLocaleString()} Bonus Coins
+																				</span>
+																			</div>
+
+																			{/* Unverified Email Notice + Resend Action */}
+																			{!user.isEmailVerified && (
+																				<div className="mt-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 text-xs text-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+																					<span>⚠️ Email unverified. Verify your email to unlock referral rewards.</span>
+																					<Button
+																						size="sm"
+																						color="warning"
+																						variant="flat"
+																						isLoading={resendingEmail}
+																						onPress={handleResendVerification}
+																					>
+																						Resend Link
+																					</Button>
+																				</div>
+																			)}
+																			{verifyFeedback && (
+																				<p className="text-xs text-green-500 mt-1">{verifyFeedback}</p>
+																			)}
+																		</>
 																	)}
 
                                 </div>
@@ -369,6 +416,13 @@ function Profile() {
                         ) : null}
                     </CardBody>
                 </Card>
+
+									{/* Subscribed Novels */}
+								{auth?.user?.role === "user" && (
+									<div className="mt-6">
+										<SubscribedNovels />
+									</div>
+								)}
             </div>
         </main>
     );
