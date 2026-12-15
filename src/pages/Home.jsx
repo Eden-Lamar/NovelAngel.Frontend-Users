@@ -10,6 +10,7 @@ import BGNovels from '../components/BGNovels';
 import NoCPNovels from '../components/NoCPNovels';
 import DiverseReaders from '../components/DiverseReaders'
 import ContinueReadingHome from '../components/ContinueReadingHome';
+import HomeLeaderboardWidget from '../components/HomeLeaderboardWidget';
 import { useAuth } from '../context/useAuth';
 import Logo from '../assets/logo.png';
 
@@ -171,6 +172,7 @@ function Home() {
       <NewStories books={booksToDisplay} loading={loadingNew} />
       <div className="divider px-4" />
       <RecentlyAdded books={recentBooksToDisplay} loading={loadingRecent} />
+      <HomeLeaderboardWidget />
       
         {(blNovels.length > 0 || loadingBL) && (
           <>
