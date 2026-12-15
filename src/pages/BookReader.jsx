@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import api from '../api/axiosInstance';
 import { startCase } from 'lodash';
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { FaBookOpen } from "react-icons/fa";
+import { FaBookOpen, FaGift } from "react-icons/fa";
 import { CiLock, CiUnlock } from "react-icons/ci";
 import { RiArrowLeftSLine, RiArrowRightSLine, RiSettings3Line, RiCloseLine } from "react-icons/ri";
 import { GiTwoCoins } from "react-icons/gi";
@@ -20,6 +20,7 @@ import DOMPurify from 'dompurify';
 import { useAuth } from "../context/useAuth";
 import AlertMessage from "../components/AlertMessage";
 import BookRecommendations from '../components/BookRecommendations';
+import { useChapterReadingTracker } from "../hooks/useChapterReadingTracker";
 import 'animate.css';
 
 
@@ -81,6 +82,25 @@ function BookReader() {
 
     // Modal control
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
+
+		// REF FOR CHAPTER CONTENT TO TRACK READING TIME
+		const chapterContentRef = useRef(null);
+
+		const isReaderEligible =
+			Boolean(auth?.user) &&
+			auth?.user?.role !== 'admin' &&
+			!loading &&
+			Boolean(chapterData?.chapter) &&
+			!chapterData?.chapter?.isLocked;
+
+		const { rewardBanner, dismissRewardBanner } = useChapterReadingTracker({
+			chapterId,
+			isEnabled: isReaderEligible,
+			contentRef: chapterContentRef,
+			onRewardEarned: () => {
+				refreshUser();
+			},
+  });
 
 		// 2. HELPER TO DETECT HTML CONTENT
     const isHtmlContent = (text) => {
@@ -283,6 +303,30 @@ function BookReader() {
             {(error || unlockError) && (
                 <AlertMessage message={error || unlockError} onClose={() => {setError(null); setUnlockError(null);}} />
             )}
+
+						{/* Reward Milestone / Completion Toast */}
+						{rewardBanner && (
+							<div className="fixed bottom-5 right-5 z-50 max-w-sm bg-gradient-to-r from-amber-500/95 to-cyan-600/95 text-white p-4 rounded-xl shadow-2xl border border-gold/60 animate__animated animate__fadeInUp">
+								<div className="flex items-start justify-between gap-3">
+									<div className="flex items-center gap-3">
+										<FaGift className="text-2xl text-yellow-200 flex-shrink-0" />
+										<div>
+											<p className="font-bold text-sm">
+												+{rewardBanner.totalEarned} Bonus Coins Earned!
+											</p>
+											<p className="text-xs text-white/90 mt-0.5">{rewardBanner.details}</p>
+										</div>
+									</div>
+									<button
+										onClick={dismissRewardBanner}
+										className="text-white/80 hover:text-white text-sm font-bold"
+										aria-label="Close reward notification"
+									>
+										✕
+									</button>
+								</div>
+							</div>
+						)}
 
             {/* Settings Sidebar */}
             {isSettingsOpen && (
@@ -727,7 +771,7 @@ function BookReader() {
                             </div>
                         ) : (
                            // CONDITIONAL RENDERING FOR RICH TEXT VS PLAIN TEXT
-                            <>
+                            <div ref={chapterContentRef}>
                                 {isHtmlContent(chapterData.chapter.content) ? (
                                     <div
                                         draggable="false"
@@ -748,7 +792,7 @@ function BookReader() {
                                         {chapterData.chapter.content}
                                     </div>
                                 )}
-                            </>
+                            </div>
                         )}
 
 												{/* NEW: Buy Ebook Banner at bottom of chapter */}
@@ -802,33 +846,88 @@ function BookReader() {
             {/* Unlock Modal */}
             <Modal isOpen={isOpen} onOpenChange={onOpenChange}>
                 <ModalContent>
-                    {(onClose) => (
-                        <>
-                            <ModalHeader className="text-gold">Confirm Purchase</ModalHeader>
-                            <ModalBody>
-                                <p className="text-gray-600 dark:text-gray-400 text-wrap">
-                                    Are you sure you want to unlock this chapter for{' '}
-																		<GiTwoCoins className="inline-flex font-bold text-gold" />{' '} 
-																		{chapterData?.chapter?.coinCost} ?
-                                </p>
-                            </ModalBody>
-                            <ModalFooter>
-                                <Button color="default" variant="light" onPress={onClose}>
-                                    Cancel
-                                </Button>
-                                <Button
-                                    color="primary"
-                                    onPress={() => {
-                                        handleUnlockChapter();
-                                        onClose();
-                                    }}
-                                    isLoading={unlockLoading}
-                                >
-                                    Purchase
-                                </Button>
-                            </ModalFooter>
-                        </>
-                    )}
+                  {(onClose) => {
+												const cost = chapterData?.chapter?.coinCost || 0;
+												const purchasedBal = auth?.user?.coinBalance ?? 0;
+												const bonusBal = auth?.user?.bonusCoinBalance ?? 0;
+												const isBonusEligible = cost <= 20;
+
+												const bonusToUse = isBonusEligible ? Math.min(bonusBal, cost) : 0;
+												const purchasedToUse = cost - bonusToUse;
+												const canAfford = isBonusEligible
+													? bonusBal + purchasedBal >= cost
+													: purchasedBal >= cost;
+
+												return (
+													<>
+														<ModalHeader className="text-gold">Unlock Chapter {chapterData?.chapter?.chapterNo}</ModalHeader>
+														<ModalBody className="space-y-3">
+															<div className="flex items-center justify-between p-3 rounded-lg bg-gray-100 dark:bg-gray-800">
+																<span className="text-sm text-gray-500 dark:text-gray-400">Chapter Cost</span>
+																<span className="font-bold text-lg text-gold flex items-center gap-1">
+																	<GiTwoCoins /> {cost} Coins
+																</span>
+															</div>
+
+															{!isBonusEligible && (
+																<p className="text-xs text-amber-500 bg-amber-500/10 border border-amber-500/30 p-2.5 rounded-lg">
+																	Chapters above 20 coins require <strong>Purchased Coins</strong> only (Bonus Coins cannot be used).
+																</p>
+															)}
+
+															<div className="text-sm space-y-1.5 border-t border-gray-200 dark:border-gray-700 pt-3">
+																<div className="flex justify-between">
+																	<span className="text-gray-500">Your Bonus Coins:</span>
+																	<span className="font-semibold text-cyan-500">{bonusBal.toLocaleString()}</span>
+																</div>
+																<div className="flex justify-between">
+																	<span className="text-gray-500">Your Purchased Coins:</span>
+																	<span className="font-semibold text-gold">{purchasedBal.toLocaleString()}</span>
+																</div>
+																{canAfford && (
+																	<div className="flex justify-between text-xs text-gray-400 pt-1">
+																		<span>Deduction:</span>
+																		<span>
+																			{bonusToUse > 0 ? `${bonusToUse} Bonus` : ''}
+																			{bonusToUse > 0 && purchasedToUse > 0 ? ' + ' : ''}
+																			{purchasedToUse > 0 ? `${purchasedToUse} Purchased` : ''}
+																		</span>
+																	</div>
+																)}
+															</div>
+
+															{!canAfford && (
+																<p className="text-xs text-red-500 font-medium">
+																	{isBonusEligible
+																		? 'Insufficient total coins to unlock this chapter.'
+																		: `You need ${cost - purchasedBal} more Purchased Coins to unlock this chapter.`}
+																</p>
+															)}
+														</ModalBody>
+														<ModalFooter>
+															<Button color="default" variant="light" onPress={onClose}>
+																Cancel
+															</Button>
+															{canAfford ? (
+																<Button
+																	color="primary"
+																	onPress={() => {
+																		handleUnlockChapter();
+																		onClose();
+																	}}
+																	isLoading={unlockLoading}
+																>
+																	Confirm Unlock
+																</Button>
+															) : (
+																<Button as={Link} to="/buy-coins" color="warning" onPress={onClose}>
+																	Buy Coins
+																</Button>
+															)}
+														</ModalFooter>
+													</>
+												);
+											}}
                 </ModalContent>
             </Modal>
         </div>
