@@ -273,11 +273,11 @@ function ContinueReadingHome() {
                 }
                 
                 .continue-reading-swiper .swiper-pagination-bullet {
-                    background: #FFD700;
+                    background: #E4883E;
                 }
 
                 .continue-reading-swiper .swiper-pagination-bullet-active {
-                    background: #FFD700;
+                    background: #E4883E;
                 }
             `}</style>
         </div>
