@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FaFacebook, FaInstagram, FaDiscord, FaReddit } from 'react-icons/fa';
 import { FaSquareXTwitter } from "react-icons/fa6";
-import logo from '../assets/logo.png';
+// import logo from '../assets/logo.png';
 import { useAuth } from "../context/useAuth";
 
 
@@ -10,7 +10,7 @@ function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative bg-gradient-to-br from-[#1a1b23] via-[#0f1419] dark:via-[gray-700] to-[#1a1b23] text-gray-300 pt-16 pb-8 mt-10 border-t border-gold/20">
+    <footer className="relative bg-gradient-to-br from-[#1a1b23] via-[#0f1419] dark:via-[gray-700] to-[#1a1b23] text-gray-300 pb-8 mt-10 ">
       {/* Decorative top border */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-gold/30 to-transparent" />
       
@@ -19,26 +19,26 @@ function Footer() {
       <div className="absolute bottom-0 right-1/4 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl" /> */}
 
       <div className="container mx-auto px-10 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+        <div className="md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-12 mb-0 md:mb-12">
           
           {/* Brand Section */}
-          <div className="space-y-4">
-            <Link to="/" className="flex items-center gap-2 group">
+          <div className="md:space-y-4">
+            <Link to="/" className="flex items-center justify-center md:justify-normal gap-2 group">
               <img
-                src={logo}
+                src="https://novel-angel.s3.sa-east-1.amazonaws.com/novelangelNewLogoCompressedNB.png"
                 alt="Novel Angel Logo"
-                className="h-12 w-12 group-hover:scale-110 transition-transform duration-300"
+                className="h-24 w-auto group-hover:scale-110 transition-transform duration-300"
               />
-              <span className="text-3xl font-bold font-vibes text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 px-1">
+              {/* <span className="text-3xl font-bold font-vibes text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 px-1">
                 Novel Angel
-              </span>
+              </span> */}
             </Link>
-            <p className="text-sm text-gray-400 leading-relaxed">
+            {/* <p className="text-sm text-gray-400 leading-relaxed">
               Discover captivating Asian novels translated into English. 
               Your gateway to stories from China, Japan, and Korea.
-            </p>
+            </p> */}
             {/* Social Links */}
-            <div className="flex gap-4 pt-2">
+            <div className="hidden md:flex gap-4 pt-2">
               <a
                 href="https://x.com"
                 target="_blank"
@@ -83,112 +83,115 @@ function Footer() {
           </div>
 
           {/* Explore Section */}
-          <div className='hidden md:block'>
-            <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
-              <span className="w-1 h-6 bg-gradient-to-b from-gold to-cyan-500 rounded-full" />
-              Explore
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                <Link to="/novels" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  Browse Novels
-                </Link>
-              </li>
-              <li>
-                <Link to="/genres" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  Genres
-                </Link>
-              </li>
-              {
-                isAuthenticated && (
+          <div className='mt-6 flex col-span-3 gap-56'>
+              <div className='hidden md:block'>
+                <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
+                  <span className="w-1 h-6 bg-gradient-to-b from-gold to-cyan-500 rounded-full" />
+                  Explore
+                </h3>
+                <ul className="space-y-3">
                   <li>
-                    <Link to="/library" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                    <Link to="/novels" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
                       <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                      My Library
+                      Browse Novels
                     </Link>
-                  </li> 
-                )
-              }
-            </ul>
-          </div>
+                  </li>
+                  <li>
+                    <Link to="/genres" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      Genres
+                    </Link>
+                  </li>
+                  {
+                    isAuthenticated && (
+                      <li>
+                        <Link to="/library" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                          <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                          My Library
+                        </Link>
+                      </li> 
+                    )
+                  }
+                </ul>
+              </div>
 
-          {/* Categories Section */}
-          <div className='hidden md:block'>
-            <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
-              <span className="w-1 h-6 bg-gradient-to-b from-gold to-cyan-500 rounded-full" />
-              Categories
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                <Link to="/novels?category=BL" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  BL Novels
-                </Link>
-              </li>
-              <li>
-                <Link to="/novels?category=GL" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  GL Novels
-                </Link>
-              </li>
-              <li>
-                <Link to="/novels?category=BG" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  BG Novels
-                </Link>
-              </li>
-              <li>
-                <Link to="/novels?category=No+CP" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  No CP Novels
-                </Link>
-              </li>
-              
-            </ul>
-          </div>
+              {/* Categories Section */}
+              <div className='hidden md:block'>
+                <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
+                  <span className="w-1 h-6 bg-gradient-to-b from-gold to-cyan-500 rounded-full" />
+                  Categories
+                </h3>
+                <ul className="space-y-3">
+                  <li>
+                    <Link to="/novels?category=BL" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      BL Novels
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/novels?category=GL" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      GL Novels
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/novels?category=BG" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      BG Novels
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/novels?category=No+CP" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      No CP Novels
+                    </Link>
+                  </li>
+                  
+                </ul>
+              </div>
 
-          {/* Support Section */}
-          <div className='hidden md:block'>
-            <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
-              <span className="w-1 h-6 bg-gradient-to-b from-gold to-cyan-500 rounded-full" />
-              Support
-            </h3>
-            <ul className="space-y-3">
-              {/* <li>
-                <Link to="#" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  About Us
-                </Link>
-              </li> */}
-              <li>
-                <Link to="/contact-us" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  Contact Us
-                </Link>
-              </li>
-              {/* <li>
-                <Link to="#" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  FAQ
-                </Link>
-              </li> */}
-              <li>
-                <Link to="/privacy" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
-                  <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
-                  Terms & Conditions
-                </Link>
-              </li>
-            </ul>
+              {/* Support Section */}
+              <div className='hidden md:block'>
+                <h3 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
+                  <span className="w-1 h-6 bg-gradient-to-b from-gold to-cyan-500 rounded-full" />
+                  Support
+                </h3>
+                <ul className="space-y-3">
+                  {/* <li>
+                    <Link to="#" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      About Us
+                    </Link>
+                  </li> */}
+                  <li>
+                    <Link to="/contact-us" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      Contact Us
+                    </Link>
+                  </li>
+                  {/* <li>
+                    <Link to="#" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      FAQ
+                    </Link>
+                  </li> */}
+                  <li>
+                    <Link to="/privacy" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      Privacy Policy
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/terms" className="text-sm hover:text-gold transition-colors duration-300 flex items-center gap-2 group">
+                      <span className="w-0 group-hover:w-2 h-0.5 bg-gold transition-all duration-300" />
+                      Terms & Conditions
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
           </div>
-        </div>
 
         {/* Newsletter Section */}
         {/* <div className="border-t border-gray-700 pt-8 pb-8">
