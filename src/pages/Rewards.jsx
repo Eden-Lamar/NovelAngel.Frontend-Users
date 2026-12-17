@@ -80,7 +80,7 @@ export default function Rewards() {
     }
   };
 
-  const referralUrl = referrals?.referralLink || (referrals?.referralCode ? `${window.location.origin}/register?ref=${referrals.referralCode}` : '');
+  const referralUrl = referrals?.referralLink || (referrals?.referralCode ? `${window.location.origin}/signup?ref=${referrals.referralCode}` : '');
 
   const handleCopyReferral = async () => {
     if (!referralUrl) return;
