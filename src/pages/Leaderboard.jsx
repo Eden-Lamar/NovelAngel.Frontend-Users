@@ -83,38 +83,29 @@ export default function Leaderboard() {
     },
   ];
 
+  const month = selectedMonth || data?.month || "";
+
   return (
     <div className="container mx-auto px-3 md:px-8 py-8 max-w-4xl space-y-8">
       {error && <AlertMessage message={error} onClose={() => setError(null)} />}
 
       {/* Top Navigation & Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <Link
-            to="/rewards"
-            className="inline-flex items-center gap-1.5 text-xs text-cyan-500 hover:underline font-medium"
-          >
-            <FaArrowLeft /> Back to Rewards Hub
-          </Link>
-          <h1 className="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 flex items-center gap-2.5">
-            <FaTrophy className="text-gold text-2xl md:text-3xl" />
-            Monthly Leaderboard
-          </h1>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-            Top 5 readers win up to 1,000 bonus coins at month-end.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-end">
+      <header>
+      
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">Top readers</h1>
+            <p className="mt-2 text-default-500">The top 5 win up to 1,000 bonus coins at month-end.</p>
+          </div>
           <input
             type="month"
-            value={selectedMonth}
+            value={month}
             onChange={(e) => setSelectedMonth(e.target.value)}
             aria-label="Select leaderboard month"
-            className="px-3 py-1.5 rounded-xl text-sm bg-gray-100 dark:bg-[#1a1b23] border border-gray-300 dark:border-gray-700 focus:outline-none focus:border-cyan-500"
+            className="rounded-full bg-content2 px-4 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gold"
           />
         </div>
-      </div>
+      </header>
 
       {/* Point Rules Quick Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-gray-100/80 dark:bg-[#16171f] border border-gray-200 dark:border-gray-800 text-xs text-gray-600 dark:text-gray-400">
@@ -144,7 +135,7 @@ export default function Leaderboard() {
           {data.myStanding.pointsToNextRank > 0 && (
             <Chip color="warning" variant="flat" size="sm">
               {data.myStanding.pointsToNextRank.toLocaleString()} pts behind{' '}
-              {data.myStanding.nextRankTarget ? `Rank #${data.myStanding.nextRankTarget}` : 'the board'}
+              {data.myStanding.nextRankTarget ? `#${data.myStanding.nextRankTarget}` : 'the board'}
             </Chip>
           )}
         </div>
@@ -164,7 +155,7 @@ export default function Leaderboard() {
           <FaTrophy className="text-4xl text-gray-500 mx-auto" />
           <h2 className="text-lg font-bold">No Rankings Yet for {selectedMonth}</h2>
           <p className="text-sm text-gray-500 max-w-md mx-auto">
-            Read any unlocked premium chapter to claim the #1 spot on this month&apos;s podium
+            Read any unlocked premium chapter for at least 30 seconds to claim the #1 spot on this month&apos;s podium!
           </p>
           <Button as={Link} to="/novels" color="warning" size="sm">
             Browse Novels
