@@ -164,7 +164,7 @@ export default function Leaderboard() {
           <FaTrophy className="text-4xl text-gray-500 mx-auto" />
           <h2 className="text-lg font-bold">No Rankings Yet for {selectedMonth}</h2>
           <p className="text-sm text-gray-500 max-w-md mx-auto">
-            Read any unlocked premium chapter for at least 30 seconds to claim the #1 spot on this month&apos;s podium!
+            Read any unlocked premium chapter to claim the #1 spot on this month&apos;s podium
           </p>
           <Button as={Link} to="/novels" color="warning" size="sm">
             Browse Novels
