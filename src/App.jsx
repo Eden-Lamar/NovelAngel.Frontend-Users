@@ -128,7 +128,9 @@ function App() {
   const showFooterAndNav = !hideNavAndFooterPaths.some(path =>
     location.pathname.startsWith(path)
   );
-
+  
+  const isBookReaderPage = location.pathname.includes("/book/") && location.pathname.includes("/chapter");
+  
   useEffect(() => {
       let isMounted = true;
 
@@ -144,7 +146,11 @@ function App() {
   }, [location.pathname]); // triggers on every page navigation (NOTE: can be optimized further if needed by removing it from here and only referencing in buy coin page, home page and book reader page)
 
   return (
-  <div className="flex flex-col min-h-screen relative">
+  <div
+    className={`flex flex-col min-h-screen relative ${
+      showFooterAndNav && !isBookReaderPage ? "pb-16 md:pb-0" : ""
+    }`}
+  >
     {/* NEW: banner only when logged out */}
     {/* {showFooterAndNav && !isAuthenticated && <SignUpBanner />} */}
 
