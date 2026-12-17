@@ -1,488 +1,276 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from "react";
 import api from "../api/axiosInstance";
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { capitalize, startCase } from 'lodash';
-import { Card, CardBody } from "@heroui/card";
+import { Link, useSearchParams } from "react-router-dom";
+import { capitalize, startCase } from "lodash";
 import { Input } from "@heroui/input";
-import { Select, SelectItem } from "@heroui/select";
 import { Chip } from "@heroui/chip";
 import { Pagination } from "@heroui/pagination";
 import { Skeleton } from "@heroui/skeleton";
-import {Button} from "@heroui/button";
-import { FaHeart, FaRegEye, FaChevronLeft, FaChevronRight  } from "react-icons/fa";
+import { Button } from "@heroui/button";
+import { FaHeart, FaRegEye } from "react-icons/fa";
 import { CiSearch } from "react-icons/ci";
 import { BiBookContent } from "react-icons/bi";
-import { GiBookshelf } from "react-icons/gi";
 import { getCountryFlagCode } from "../helperFunction";
 
-
-  // Filter options
-    const categories = ['BL', 'GL', 'BG', 'No CP'];
-    const tags = [
-        'Action', 'Adventure', 'Comedy', 'Drama', 'Romance', 'Sci-fi', 
-        'Horror', 'Thriller', 'Revenge','Female Protagonist', 'Fantasy','Male Protagonist', 
-        'Historical', 'Mystery', 'Supernatural', 'Mature'
+const categories = ["BL", "GL", "BG", "No CP"];
+const tags = [
+  "Action", "Adventure", "Comedy", "Drama", "Romance", "Sci-fi",
+  "Horror", "Thriller", "Revenge", "Female Protagonist", "Fantasy", "Male Protagonist",
+  "Historical", "Mystery", "Supernatural", "Mature",
 ];
+const statuses = [["", "All"], ["ongoing", "Ongoing"], ["completed", "Completed"]];
+const grid = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-7";
 
+const pill = (active) =>
+  `shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+    active ? "bg-foreground text-background" : "bg-content2 text-default-600 hover:bg-content3"
+  }`;
 
 function Novels() {
-    const navigate = useNavigate();
-    const [searchParams, setSearchParams] = useSearchParams();
-		const scrollRef = useRef(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [books, setBooks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [keyword, setKeyword] = useState(searchParams.get("keyword") || "");
+  const [status, setStatus] = useState(searchParams.get("status") || "");
+  const [filters, setFilters] = useState(() =>
+    [searchParams.get("category"), ...(searchParams.get("tags")?.split(",") || [])].filter(Boolean)
+  );
+  const [page, setPage] = useState(parseInt(searchParams.get("page")) || 1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
-		const scroll = (direction) => {
-			if (scrollRef.current) {
-				const scrollAmount = 150; // adjust scroll speed
-				scrollRef.current.scrollBy({
-					left: direction === "left" ? -scrollAmount : scrollAmount,
-					behavior: "smooth",
-				});
-			}
-		};
+  const hasFilters = Boolean(keyword || status || filters.length);
 
+  useEffect(() => {
+    let ignore = false; // drop out-of-date responses while typing
 
-    // State
-    const [books, setBooks] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    
-    // Filters
-    const [keyword, setKeyword] = useState(searchParams.get('keyword') || '');
-    const [selectedStatus, setSelectedStatus] = useState(searchParams.get('status') || '');
-    const [selectedFilters, setSelectedFilters] = useState(() => {
-        const category = searchParams.get('category');
-        const tags = searchParams.get('tags');
-        const filters = [];
-        if (category) filters.push(category);
-        if (tags) filters.push(...tags.split(','));
-        return filters;
-    });
-    
-    // Pagination
-    const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get('page')) || 1);
-    const [totalPages, setTotalPages] = useState(1);
-    const [total, setTotal] = useState(0);
-
-  
-    // const allFilters = [...categories, ...tags];
-
-    // Fetch books
-    useEffect(() => {
-        const fetchBooks = async () => {
-            setLoading(true);
-            try {
-                let url = '/books';
-                const params = new URLSearchParams();
-                
-                // Check if we have any filters
-                const hasFilters = keyword || selectedStatus || selectedFilters.length > 0;
-                
-                if (hasFilters) {
-                    url = '/books/search';
-                    
-                    if (keyword) params.append('keyword', keyword);
-                    if (selectedStatus) params.append('status', selectedStatus);
-                    
-                    // Separate category and tags
-                    const category = selectedFilters.find(f => categories.includes(f));
-                    const selectedTags = selectedFilters.filter(f => tags.includes(f));
-                    
-                    if (category) params.append('category', encodeURIComponent(category));
-                    if (selectedTags.length > 0) params.append('tags', selectedTags.join(','));
-                }
-                
-                params.append('page', currentPage);
-                params.append('limit', 12);
-                
-                const response = await api.get(`${url}?${params}`);
-                
-                if (response.data.status === 'success') {
-                    setBooks(response.data.data);
-                    setTotalPages(response.data.pagination.totalPages);
-                    setTotal(response.data.pagination.total);
-                }
-                setError(null);
-            } catch (err) {
-                setError(err.response?.data?.message || 'Failed to fetch books');
-                console.error('Error fetching books:', err);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchBooks();
-    }, [keyword, selectedStatus, selectedFilters, currentPage]);
-
-    // Update URL params
-    useEffect(() => {
+    const fetchBooks = async () => {
+      setLoading(true);
+      try {
         const params = new URLSearchParams();
-        if (keyword) params.set('keyword', keyword);
-        if (selectedStatus) params.set('status', selectedStatus);
-        if (currentPage > 1) params.set('page', currentPage);
-        
-        const category = selectedFilters.find(f => categories.includes(f));
-        const selectedTags = selectedFilters.filter(f => tags.includes(f));
-        if (category) params.set('category', category);
-        if (selectedTags.length > 0) params.set('tags', selectedTags.join(','));
-        
-        setSearchParams(params);
-    }, [keyword, selectedStatus, selectedFilters, currentPage, setSearchParams]);
+        if (keyword) params.append("keyword", keyword);
+        if (status) params.append("status", status);
+        const category = filters.find((f) => categories.includes(f));
+        const selectedTags = filters.filter((f) => tags.includes(f));
+        if (category) params.append("category", encodeURIComponent(category));
+        if (selectedTags.length) params.append("tags", selectedTags.join(","));
+        params.append("page", page);
+        params.append("limit", 12);
 
-    // Handle filter toggle
-    const toggleFilter = (filter) => {
-        setSelectedFilters(prev => {
-            // If it's a category, remove any existing category first
-            if (categories.includes(filter)) {
-                const withoutCategories = prev.filter(f => !categories.includes(f));
-                return prev.includes(filter) ? withoutCategories : [...withoutCategories, filter];
-            }
-            // For tags, just toggle
-            return prev.includes(filter) 
-                ? prev.filter(f => f !== filter)
-                : [...prev, filter];
-        });
-        setCurrentPage(1); // Reset to first page
+        const url = keyword || status || filters.length ? "/books/search" : "/books";
+        const { data } = await api.get(`${url}?${params}`);
+        if (ignore) return;
+        if (data.status === "success") {
+          setBooks(data.data);
+          setTotalPages(data.pagination.totalPages);
+          setTotal(data.pagination.total);
+        }
+        setError(null);
+      } catch (err) {
+        if (!ignore) setError(err.response?.data?.message || "Failed to fetch books");
+      } finally {
+        if (!ignore) setLoading(false);
+      }
     };
 
-    // Handle status change
-    const handleStatusChange = (e) => {
-        setSelectedStatus(e.target.value);
-        setCurrentPage(1);
+    fetchBooks();
+    return () => {
+      ignore = true;
     };
+  }, [keyword, status, filters, page]);
 
-    // Handle search
-    const handleSearch = (e) => {
-        e.preventDefault();
-        setCurrentPage(1);
-    };
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (keyword) params.set("keyword", keyword);
+    if (status) params.set("status", status);
+    if (page > 1) params.set("page", page);
+    const category = filters.find((f) => categories.includes(f));
+    const selectedTags = filters.filter((f) => tags.includes(f));
+    if (category) params.set("category", category);
+    if (selectedTags.length) params.set("tags", selectedTags.join(","));
+    setSearchParams(params);
+  }, [keyword, status, filters, page, setSearchParams]);
 
-    // Clear all filters
-    const clearFilters = () => {
-        setKeyword('');
-        setSelectedStatus('');
-        setSelectedFilters([]);
-        setCurrentPage(1);
-    };
-// console.log('Books:', books);
-    return (
-        <div className="container mx-auto px-2 md:px-10 py-8">
-            {/* Header */}
-            <div className="mb-4">
-                {/* <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 mb-2">
-                    Browse Novels
-                </h1> */}
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                    Discover <span className="text-gold">{total}</span> amazing stories
-                </p>
-            </div>
+  // Only one category at a time; tags stack
+  const toggleFilter = (filter) => {
+    setFilters((prev) => {
+      if (prev.includes(filter)) return prev.filter((f) => f !== filter);
+      const rest = categories.includes(filter) ? prev.filter((f) => !categories.includes(f)) : prev;
+      return [...rest, filter];
+    });
+    setPage(1);
+  };
 
-            {/* Search and Filters */}
-            <div className="mb-6 space-y-4">
-                {/* Search and Status */}
-                <div className="flex flex-col md:flex-row gap-4">
-                    <form onSubmit={handleSearch} className="w-full md:w-1/2 ">
-                        <Input
-                            placeholder="Search by title or author"
-                            value={keyword}
-                            onChange={(e) => setKeyword(e.target.value)}
-                            startContent={<CiSearch className="text-2xl"/>}
-                            size="md"
-														radius="full"
-                            classNames={{
-                                input: "text-base",
-																inputWrapper: "h-12"
-                            }}
-                        />
-                    </form>
-                    <Select
-                        label="Status"
-                        placeholder="All Status"
-                        selectedKeys={selectedStatus ? [selectedStatus] : []}
-                        onChange={handleStatusChange}
-                        className="w-3/4 md:w-48"
-                        size="sm"
-												radius="full"
-                    >
-                        <SelectItem key="" value="">All Status</SelectItem>
-                        <SelectItem key="ongoing" value="ongoing">Ongoing</SelectItem>
-                        <SelectItem key="completed" value="completed">Completed</SelectItem>
-                    </Select>
-                </div>
+  const clearFilters = () => {
+    setKeyword("");
+    setStatus("");
+    setFilters([]);
+    setPage(1);
+  };
 
-								<div className="relative flex items-center">
-								{/* Left Button */}
-								<Button
-									onClick={() => scroll("left")}
-									radius='full'
-									variant='solid'
-									isIconOnly
-									size='lg'
-									className="absolute left-0 z-10 h-full bg-white dark:bg-[#1a1b23] rounded-2xl group"
-								>
-									<FaChevronLeft className="text-gray-600 dark:text-gray-300 group-hover:dark:text-gray-100 group-hover:text-gray-800" />
-								</Button>
+  const changePage = (next) => {
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-								{/* Scrollable Chip List */}
-                {/* Category and Tag Chips */}
-                <div 
-									ref={scrollRef}
-									className="flex items-center gap-2 overflow-x-auto py-1 px-10 scrollbar-hide w-[95%] mx-auto">
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <header className="mb-6">
+        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">Find your next obsession</h1>
+        <p className="mt-2 text-default-500">{total.toLocaleString()} stories</p>
+      </header>
 
-									{/* Category Chips */}
-									{categories.map((filter) => {
-										const isSelected = selectedFilters.includes(filter);
-										return (
-											<Chip
-												key={filter}
-												onClick={() => toggleFilter(filter)}
-												className="cursor-pointer whitespace-nowrap"
-												color={isSelected ? "success" : "default"}
-												variant={isSelected ? "flat" : "bordered"}
-											>
-												{filter}
-											</Chip>
-										);
-									})}
+      <Input
+        aria-label="Search by title or author"
+        placeholder="Search by title or author"
+        value={keyword}
+        onValueChange={(value) => {
+          setKeyword(value);
+          setPage(1);
+        }}
+        startContent={<CiSearch className="text-2xl" />}
+        radius="full"
+        className="max-w-xl"
+        classNames={{ input: "text-base", inputWrapper: "h-12" }}
+      />
 
-									{/* Divider */}
-									<div className="divider divider-horizontal mx-0.5 !h-[0.9rem] !w-[0.01rem] !self-center bg-gray-400 dark:bg-gray-600"/>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {statuses.map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={status === value}
+            onClick={() => {
+              setStatus(value);
+              setPage(1);
+            }}
+            className={`${pill(status === value)} cursor-pointer`}
+          >
+            {label}
+          </button>
+        ))}
+        {hasFilters && (
+          <button type="button" onClick={clearFilters} className="px-2 text-sm font-semibold text-danger">
+            Clear all
+          </button>
+        )}
+      </div>
 
-									{/* Tag Chips */}
-									{tags.map((filter) => {
-										const isSelected = selectedFilters.includes(filter);
-										return (
-											<Chip
-												key={filter}
-												onClick={() => toggleFilter(filter)}
-												className="cursor-pointer whitespace-nowrap"
-												color={isSelected ? "warning" : "default"}
-												variant={isSelected ? "flat" : "bordered"}
-											>
-												{filter}
-											</Chip>
-										);
-									})}
+      {/* Swipe on mobile, wraps on desktop */}
+      <div className="mt-3 mb-8 flex gap-2 overflow-x-auto md:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {[...categories, ...tags].map((filter) => (
+          <button
+            key={filter}
+            type="button"
+            aria-pressed={filters.includes(filter)}
+            onClick={() => toggleFilter(filter)}
+            className={`${pill(filters.includes(filter))} cursor-pointer`}
+          >
+            {filter}
+          </button>
+        ))}
+      </div>
 
-									{/* Clear All */}
-									{(keyword || selectedStatus || selectedFilters.length > 0) && (
-										<Chip
-											onClick={clearFilters}
-											className="cursor-pointer whitespace-nowrap"
-											color="danger"
-											variant="flat"
-										>
-											Clear All
-										</Chip>
-									)}
-                </div>
+      {error && <p className="mb-6 rounded-xl bg-danger/10 p-4 text-danger">{error}</p>}
 
-								{/* Right Button */}
-								<Button
-									onClick={() => scroll("right")}
-									radius='full'
-									variant='solid'
-									isIconOnly
-									size='lg'
-									className="absolute right-0 z-10 h-full bg-white dark:bg-[#1a1b23] rounded-2xl group"
-								>
-									<FaChevronRight className="text-gray-600 dark:text-gray-300" />
-								</Button>
-							</div>
-
-            </div>
-
-            {/* Error Message */}
-            {error && (
-                <div className="mb-6 p-4 bg-red-500/10 border border-red-500 rounded-lg text-red-500">
-                    {error}
-                </div>
-            )}
-
-            {/* Books Grid */}
-            {loading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-4">
-                    {[...Array(12)].map((_, i) => (
-                        <Card key={i} className="w-full">
-                            <CardBody className="flex flex-row gap-4 p-4">
-                                <Skeleton className="w-32 h-48 rounded-lg flex-shrink-0" />
-                                <div className="flex-1 space-y-3">
-                                    <Skeleton className="h-6 w-3/4 rounded-lg" />
-                                    <Skeleton className="h-4 w-full rounded-lg" />
-                                    <Skeleton className="h-4 w-full rounded-lg" />
-                                    <div className="flex gap-2">
-                                        <Skeleton className="h-6 w-16 rounded-full" />
-                                        <Skeleton className="h-6 w-16 rounded-full" />
-                                    </div>
-                                    <div className="flex gap-4">
-                                        <Skeleton className="h-4 w-20 rounded-lg" />
-                                        <Skeleton className="h-4 w-20 rounded-lg" />
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    ))}
-                </div>
-            ) : books.length === 0 ? (
-                <div className="text-center py-16 rounded-2xl bg-gradient-to-br from-amber-50 via-orange-50 to-pink-50 dark:from-gray-900 dark:via-purple-900/20 dark:to-pink-500/5 space-y-2">
-										<GiBookshelf className="text-6xl text-blue-500 mx-auto"/>
-                    <h3 className="text-xl text-gray-700 dark:text-gray-300">
-                        No Novel found
-                    </h3>
-                    <p className="text-base text-gray-500 dark:text-gray-200">
-                        Try adjusting your filters or search terms
-                    </p>
-                    <Button
-                        onClick={clearFilters}
-                        color="primary"
-                        variant="ghost"
-												size="md"
-												radius="full"
-												className="font-medium"
-                    >
-                        Clear Filters
-                    </Button>
-                </div>
-            ) : (
-                <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4 p-2">
-                        {books.map((book) => (
-                            <Card
-                                key={book._id}
-                                isPressable
-																shadow='md'
-                                onPress={() => navigate(`/book/${book.slug || book._id}`)}
-                                className="h-60 w-full transition-all duration-300 bg-gray-50 dark:bg-[#09090b] group border border-amber-500/50"
-                            >
-                                <CardBody className="flex flex-row gap-0 p-0">
-                                    {/* Book Image */}
-                                    <div className="relative w-[40%] aspect-[3/4] flex-shrink-0 overflow-hidden group">
-                                        <img
-                                            src={book.bookImage}
-                                            alt={book.title}
-																						decoding="async"
-																						loading='lazy'
-																						width={100}
-																						height={200}
-                                            className="absolute inset-0 object-cover object-center w-full h-full scale-110 group-hover:scale-105 transition-transform duration-300"
-                                        />
-
-																			{/* Gradient Overlay */}
-																		<div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/70 bg-opacity-100"/>
-
-                                        {/* Status Badge */}
-                                        <Chip
-                                            size="sm"
-                                            color={book.status === 'ongoing' ? 'warning' : 'success'}
-                                            variant="flat"
-																						classNames={{
-																							base: "absolute top-2 left-2 uppercase text-[10px] backdrop-blur-md",
-																							content: book.status === "ongoing" 
-																								? "text-yellow-500" 
-																								: "text-green-500"
-																						}}
-                                        >
-                                            {book.status}
-                                        </Chip>
-                                        {/* Country Flag */}
-                                        {book.country && (
-                                            <div className="absolute top-2 right-2 w-6 h-6 rounded-full overflow-hidden shadow-md">
-                                                <img
-                                                    src={`https://hatscripts.github.io/circle-flags/flags/${getCountryFlagCode(book.country)}.svg`}
-                                                    alt={`${book.country} flag`}
-                                                    className="w-full h-full object-cover"
-                                                    onError={(e) => {
-                                                        e.target.src = 'https://hatscripts.github.io/circle-flags/flags/un.svg';
-                                                    }}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Book Info */}
-                                    <div className="flex-1 flex flex-col justify-between min-w-0 p-3">
-                                        <div>
-                                            <h3 className="text-base font-bold text-gray-900 dark:text-white group-hover:text-gold dark:group-hover:text-gold mb-2 line-clamp-1">
-                                                {startCase(book.title)}
-                                            </h3>
-                                            <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-4 mb-3">
-                                                {capitalize(book.description)}
-                                            </p>
-																						
-                                            {/* Tags */}
-                                            {book.tags && book.tags.length > 0 && (
-                                                <div className="flex gap-2 mb-3 flex-wrap">
-                                                    {book.tags.slice(0, 2).map((tag, index) => (
-                                                        <Chip
-                                                            key={index}
-                                                            size="sm"
-                                                            color="primary"
-                                                            variant="flat"
-                                                        >
-                                                            {capitalize(tag)}
-                                                        </Chip>
-                                                    ))}
-
-																										{book.tags.length > 2 && (
-																											<Chip
-																												size="sm"
-																												color="primary"
-																												variant="flat"
-																											>
-																												+{book.tags.length - 2}
-																											</Chip>
-																										)}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Stats */}
-																				<div className="flex justify-between px-2">
-																					<p className="text-gray-400 text-sm flex items-center">
-																							<FaRegEye className="mr-1" /> {book.views || 0}
-																					</p>
-																					
-																					<p className="text-gold text-sm flex items-center">
-																							<FaHeart className="mr-1" /> {book.likeCount || 0}
-																					</p>
-																					
-																					<p className="text-cyan-500 text-sm flex items-center">
-																							<BiBookContent className="mr-1" /> {book.chapters?.length || 0}
-																					</p>
-																				</div>
-																				
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        ))}
-                    </div>
-
-                    {/* Pagination */}
-                    {totalPages  && (
-                        <div className="flex justify-center">
-                            <Pagination
-                                total={totalPages}
-                                page={currentPage}
-                                onChange={setCurrentPage}
-                                showControls
-                                color="primary"
-                                size="lg"
-                            />
-                        </div>
-                    )}
-                </>
-            )}
-
-            <style jsx>{`
-                .scrollbar-hide::-webkit-scrollbar {
-                    display: none;
-                }
-                .scrollbar-hide {
-                    -ms-overflow-style: none;
-                    scrollbar-width: none;
-                }
-            `}</style>
+      {loading ? (
+        <div className={grid}>
+          {[...Array(12)].map((_, i) => (
+            <Skeleton key={i} className="aspect-[3/4] rounded-xl" />
+          ))}
         </div>
-    );
+      ) : books.length === 0 ? (
+        <div className="py-20 text-center">
+          <h2 className="text-2xl font-bold">No novels found</h2>
+          <p className="mt-2 mb-5 text-default-500">Try a different search or fewer filters.</p>
+          <Button onPress={clearFilters} radius="full" className="bg-gold text-black font-bold">
+            Clear filters
+          </Button>
+        </div>
+      ) : (
+        <div className={grid}>
+          {books.map((book) => (
+            <Link key={book._id} to={`/book/${book.slug || book._id}`} className="group relative min-w-0">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-content2 shadow-md">
+                <img
+                  src={book.bookImage}
+                  alt={book.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <Chip
+                  size="sm"
+                  color={book.status === "ongoing" ? "warning" : "success"}
+                  variant="flat"
+                  classNames={{
+                    base: "absolute top-2 left-2 uppercase text-[10px] bg-black/60 backdrop-blur-md",
+                    content: book.status === "ongoing" ? "text-yellow-500" : "text-green-500",
+                  }}
+                >
+                  {book.status}
+                </Chip>
+                {book.country && (
+                  <img
+                    src={`https://hatscripts.github.io/circle-flags/flags/${getCountryFlagCode(book.country)}.svg`}
+                    alt={`${book.country} flag`}
+                    className="absolute right-2 top-2 h-6 w-6 rounded-full shadow"
+                    onError={(e) => {
+                      e.currentTarget.src = "https://hatscripts.github.io/circle-flags/flags/un.svg";
+                    }}
+                  />
+                )}
+              </div>
+              <h3 className="mt-2 line-clamp-2 text-sm font-bold leading-snug group-hover:text-gold">
+                {startCase(book.title)}
+              </h3>
+              {/* Touch screens have no hover, so show a short preview */}
+              <p className="mt-1 line-clamp-2 text-xs text-default-500 [@media(hover:hover)]:hidden">
+                {capitalize(book.description)}
+              </p>
+              {book.tags?.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {book.tags.slice(0, 2).map((tag) => (
+                    <Chip key={tag} size="sm" color="primary" variant="flat">
+                      {capitalize(tag)}
+                    </Chip>
+                  ))}
+                  {book.tags.length > 2 && (
+                    <Chip size="sm" color="primary" variant="flat">
+                      +{book.tags.length - 2}
+                    </Chip>
+                  )}
+                </div>
+              )}
+              <p className="mt-1 flex gap-3 text-xs text-default-500">
+                <span className="flex items-center gap-1"><FaRegEye />{book.views || 0}</span>
+                <span className="flex items-center gap-1"><FaHeart className="text-gold" />{book.likeCount || 0}</span>
+                <span className="flex items-center gap-1"><BiBookContent />{book.chapters?.length || 0}</span>
+              </p>
+
+              {/* Hover / keyboard-focus pop-up */}
+              <div className="pointer-events-none invisible absolute -inset-x-2 -top-2 bottom-0 z-20 hidden flex-col overflow-hidden rounded-2xl border border-gold/50 bg-content1 p-4 opacity-0 shadow-2xl translate-y-2 scale-95 transition-all duration-200 [@media(hover:hover)]:flex group-hover:visible group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-hover:delay-200 group-focus-visible:visible group-focus-visible:translate-y-0 group-focus-visible:scale-100 group-focus-visible:opacity-100">
+                <p className="line-clamp-2 text-sm font-bold text-gold">{startCase(book.title)}</p>
+                <p className="mt-2 line-clamp-[9] text-xs leading-relaxed text-default-600">
+                  {capitalize(book.description)}
+                </p>
+                <p className="mt-auto truncate pt-2 text-xs font-semibold text-cyan-500">
+                  {book.tags?.slice(0, 3).map((tag) => capitalize(tag)).join(", ")}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {!loading && totalPages > 1 && (
+        <div className="mt-10 flex justify-center">
+          <Pagination total={totalPages} page={page} onChange={changePage} showControls color="primary" />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default Novels;
