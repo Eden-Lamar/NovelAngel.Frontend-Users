@@ -117,7 +117,7 @@ function Novels() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <header className="mb-6">
-        <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">Find your next obsession</h1>
+        <h1 className="font-erica font-normal text-4xl md:text-5xl tracking-wide">Find your next obsession</h1>
         <p className="mt-2 text-default-500">{total.toLocaleString()} stories</p>
       </header>
 
