@@ -78,7 +78,7 @@ function BuyCoins() {
       {error && <AlertMessage message={error} onClose={() => setError(null)} />}
 
       <header className="max-w-2xl mx-auto text-center mb-12">
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight leading-tight">
+        <h1 className="font-erica font-normal text-4xl md:text-5xl tracking-wide">
           Keep reading past the cliffhanger
         </h1>
         <p className="mt-4 text-default-500 text-lg">
