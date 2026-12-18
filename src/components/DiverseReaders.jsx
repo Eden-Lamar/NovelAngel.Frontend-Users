@@ -11,7 +11,7 @@ function DiverseReaders() {
         <div className="container mx-auto px-4 ">
           {/* Main Heading */}
           <div className="text-center mb-2">
-            <h2 className="text-3xl md:text-5xl font-bold font-vibes text-gray-900 dark:text-amber-500 mb-4 leading-tight tracking-wider">
+            <h2 className="font-erica font-normal text-3xl md:text-5xl tracking-wide text-gray-900 dark:text-amber-500 mb-4">
               Stories that Connect Readers Across The World.
             </h2>
             <p className="text-base md:text-base text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
