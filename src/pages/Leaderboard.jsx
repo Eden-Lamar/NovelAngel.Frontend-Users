@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Avatar } from '@heroui/avatar';
 import { Button } from '@heroui/button';
 import { Chip } from '@heroui/chip';
-import { Skeleton } from '@heroui/skeleton';
 import { FaCrown, FaTrophy, FaArrowLeft } from 'react-icons/fa';
 import { GiTwoCoins } from 'react-icons/gi';
 import api from '../api/axiosInstance';
@@ -94,7 +93,7 @@ export default function Leaderboard() {
       
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">Top readers</h1>
+            <h1 className="font-erica font-normal text-4xl md:text-5xl tracking-wide">Top readers</h1>
             <p className="mt-2 text-default-500">The top 5 win up to 1,000 bonus coins at month-end.</p>
           </div>
           <input
@@ -102,22 +101,22 @@ export default function Leaderboard() {
             value={month}
             onChange={(e) => setSelectedMonth(e.target.value)}
             aria-label="Select leaderboard month"
-            className="rounded-full bg-content2 px-4 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gold"
+            className="w-1/2 md:w-auto min-w-[200px] rounded-full bg-content2 px-4 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gold"
           />
         </div>
       </header>
 
       {/* Point Rules Quick Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-gray-100/80 dark:bg-[#16171f] border border-gray-200 dark:border-gray-800 text-xs text-gray-600 dark:text-gray-400">
-        <span className="font-semibold text-gray-800 dark:text-gray-200">Earn Points:</span>
-        <span>Premium Chapter (+2)</span>
-        <span>•</span>
-        <span>7-Day Streak (+10)</span>
-        <span>•</span>
-        <span>Complete Novel (+25)</span>
-        <span>•</span>
-        <span>Referral Signup (+5) / 1st Purchase (+20)</span>
-      </div>
+        <div className="flex flex-wrap items-center justify-start sm:justify-between gap-x-3 gap-y-1.5 px-4 py-3 rounded-2xl bg-gray-100/80 dark:bg-[#16171f] border border-gray-200 dark:border-gray-800 text-xs text-gray-600 dark:text-gray-400">
+          <span className="font-semibold text-gray-800 dark:text-gray-200">Earn Points:</span>
+          <span>Premium Chapter (+2)</span>
+          <span className="hidden sm:inline">•</span>
+          <span>7-Day Streak (+10)</span>
+          <span className="hidden sm:inline">•</span>
+          <span>Complete Novel (+25)</span>
+          <span className="hidden sm:inline">•</span>
+          <span>Referral Signup (+5) / 1st Purchase (+20)</span>
+        </div>
 
       {/* Logged-In User Standing Card */}
       {isAuthenticated && data?.myStanding && (
@@ -142,13 +141,12 @@ export default function Leaderboard() {
       )}
 
       {loading ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-4 items-end pt-8">
-            <Skeleton className="h-48 rounded-2xl" />
-            <Skeleton className="h-60 rounded-2xl" />
-            <Skeleton className="h-44 rounded-2xl" />
-          </div>
-          <Skeleton className="h-64 rounded-2xl" />
+        <div className="flex items-center justify-center gap-2.5 py-24 text-sm font-medium text-gray-400">
+          <span>loading...</span>
+          <span
+            className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500 dark:border-gray-600 dark:border-t-gray-300"
+            aria-hidden="true"
+          />
         </div>
       ) : rankings.length === 0 ? (
         <div className="text-center py-16 px-4 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-[#14151c] space-y-3">
