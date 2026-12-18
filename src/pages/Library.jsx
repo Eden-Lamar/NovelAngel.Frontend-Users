@@ -76,7 +76,7 @@ function Library() {
         <div className="container mx-auto px-4 md:px-10 py-8 min-h-screen">
             {/* Header */}
             <div className="mb-2">
-                <h1 className="text-4xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 mb-2 py-2">
+                <h1 className="font-erica font-normal text-3xl md:text-5xl tracking-wide">
                     My Library
                 </h1>
                 <p className="text-gray-600 dark:text-gray-400">
