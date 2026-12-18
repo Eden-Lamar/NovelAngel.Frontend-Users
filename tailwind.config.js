@@ -19,6 +19,7 @@ export default {
 			},
 			fontFamily: {
 				vibes: ['"Great Vibes"', 'cursive'],
+				erica: ['"Erica One"', 'sans-serif'],
 			},
 		},
 	},
