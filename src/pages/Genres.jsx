@@ -156,7 +156,7 @@ function Genres() {
 
             {/* Categories Section */}
             <div className="mb-16 space-y-4">
-                <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white">
+                <h2 className="font-erica font-normal text-2xl md:text-3xl tracking-wide">
                     Categories
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-2 overflow-hidden">
@@ -201,10 +201,10 @@ function Genres() {
 
             {/* Genres Section */}
             <div>
-                <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white mb-6">
+                <h2 className="font-erica font-normal text-2xl md:text-3xl tracking-wide">
                     Genres & Tags
                 </h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 py-2">
                     {genres.map((genre) => (
                         <Card
                             key={genre.name}
