@@ -28,6 +28,7 @@ export default function Rewards() {
   const [dashboard, setDashboard] = useState(null);
   const [referrals, setReferrals] = useState(null);
   const [ledgerPage, setLedgerPage] = useState(1);
+  const [progressPage, setProgressPage] = useState(1);
 
   const [loading, setLoading] = useState(true);
   const [checkInLoading, setCheckInLoading] = useState(false);
@@ -36,7 +37,7 @@ export default function Rewards() {
   const [successMsg, setSuccessMsg] = useState(null);
 
   const fetchRewardsData = useCallback(
-    async (page = 1) => {
+    async (lPage = 1, pPage = 1) => {
       if (!isAuthenticated) {
         setLoading(false);
         return;
@@ -44,9 +45,10 @@ export default function Rewards() {
       setLoading(true);
       try {
         const [dashRes, refRes] = await Promise.all([
-          api.get(`/rewards/dashboard?page=${page}&limit=15`),
+          api.get(
+            `/rewards/dashboard?page=${lPage}&limit=15&progressPage=${pPage}&progressLimit=6`
+          ),
           api.get('/rewards/referrals'),
-
         ]);
 
         setDashboard(dashRes.data.data);
@@ -62,8 +64,8 @@ export default function Rewards() {
   );
 
   useEffect(() => {
-    fetchRewardsData(ledgerPage);
-  }, [fetchRewardsData, ledgerPage]);
+    fetchRewardsData(ledgerPage, progressPage);
+  }, [fetchRewardsData, ledgerPage, progressPage]);
 
   const handleDailyCheckIn = async () => {
     setCheckInLoading(true);
@@ -72,7 +74,7 @@ export default function Rewards() {
     try {
       const res = await api.post('/rewards/check-in');
       setSuccessMsg(res.data.message || 'Daily check-in claimed!');
-      await Promise.all([fetchRewardsData(ledgerPage), refreshUser()]);
+      await Promise.all([fetchRewardsData(ledgerPage, progressPage), refreshUser()]);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to claim daily check-in.');
     } finally {
@@ -120,7 +122,8 @@ export default function Rewards() {
   const claimedToday = dashboard?.checkIn?.checkedInToday || false;
 
   // Determine which day (1..7) is active/next in the 7-day cycle
-  const nextClaimDay = claimedToday ? currentStreak : (currentStreak % 7) + 1;
+  const cycleDay = currentStreak > 0 ? ((currentStreak - 1) % 7) + 1 : 0;
+  const nextClaimDay = claimedToday ? cycleDay : (currentStreak % 7) + 1;
 
   return (
     <div className="container mx-auto px-3 md:px-8 py-8 max-w-7xl space-y-6">
@@ -138,9 +141,7 @@ export default function Rewards() {
       {/* Header + Dual Wallet Summary */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500">
-            Rewards Hub
-          </h1>
+          <h1 className="font-erica font-normal text-4xl md:text-5xl tracking-wide">Rewards</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Earn bonus coins through daily check-ins, reading milestones, referrals, and monthly rankings.
           </p>
@@ -236,7 +237,7 @@ export default function Rewards() {
             {checkInSchedule.map((coins, idx) => {
               const dayNum = idx + 1;
               const isCompleted = claimedToday
-                ? dayNum <= currentStreak
+                ? dayNum <= cycleDay
                 : dayNum <= (currentStreak % 7);
               const isTodayTarget = !claimedToday && dayNum === nextClaimDay;
 
@@ -309,7 +310,7 @@ export default function Rewards() {
                 <div>
                   <h3 className="text-lg font-bold">Per-Novel Premium Reading Milestones</h3>
                   <p className="text-xs text-gray-500">
-                    Read at least 80% of a premium chapter to count toward milestones and novel completion bonuses.
+                    Read a premium chapter to count toward milestones and novel completion bonuses.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -331,6 +332,7 @@ export default function Rewards() {
                   </Button>
                 </div>
               ) : (
+                <>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {dashboard.novelProgress.map((item) => {
                     const count = item.uniquePremiumChaptersRead || 0;
@@ -385,6 +387,30 @@ export default function Rewards() {
                     );
                   })}
                 </div>
+                {(dashboard?.novelProgressPagination?.totalPages ?? 1) > 1 && (
+                    <div className="flex justify-center gap-2 pt-3">
+                      <Button
+                        size="sm"
+                        variant="flat"
+                        isDisabled={progressPage <= 1}
+                        onPress={() => setProgressPage((p) => p - 1)}
+                      >
+                        Previous
+                      </Button>
+                      <span className="text-xs self-center text-gray-500">
+                        Page {progressPage} of {dashboard.novelProgressPagination.totalPages}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="flat"
+                        isDisabled={progressPage >= dashboard.novelProgressPagination.totalPages}
+                        onPress={() => setProgressPage((p) => p + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </>
               )}
             </CardBody>
           </Card>
