@@ -1,847 +1,469 @@
 import { useState, useEffect, useRef } from "react";
-import api from '../api/axiosInstance';
-import { startCase, truncate, capitalize } from 'lodash';
+import api from "../api/axiosInstance";
+import { startCase } from "lodash";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { FaHeart, FaRegEye, FaBookOpen, FaBookReader, FaLock, FaBookmark, FaLockOpen, FaPlay } from "react-icons/fa";
+import { FaHeart, FaRegHeart, FaRegEye, FaBookOpen, FaLock, FaLockOpen, FaPlay, FaRedoAlt, FaBookmark, FaRegBookmark } from "react-icons/fa";
 import { IoIosShareAlt } from "react-icons/io";
-import { RiArrowDownWideFill } from "react-icons/ri";
 import { GiTwoCoins } from "react-icons/gi";
 import { GrDownload } from "react-icons/gr";
-import { PiSortAscendingBold , PiSortDescendingBold   } from "react-icons/pi";
-import { MdNotificationsActive, MdNotificationsOff } from "react-icons/md";
+import { PiSortAscendingBold, PiSortDescendingBold } from "react-icons/pi";
+import { MdNotificationsActive, MdNotificationsNone } from "react-icons/md";
 import { Button } from "@heroui/button";
-import { Chip } from "@heroui/chip";
-import { Card, CardBody } from "@heroui/card";
 import { Skeleton } from "@heroui/skeleton";
-import { Tooltip } from "@heroui/tooltip";
-// import {Link} from "@heroui/link";
 import AlertMessage from "../components/AlertMessage";
-import BookComments from '../components/BookComments';
-import BookRecommendations from '../components/BookRecommendations';
+import BookComments from "../components/BookComments";
+import BookRecommendations from "../components/BookRecommendations";
 import { useAuth } from "../context/useAuth";
-import 'animate.css';
+import "animate.css";
 import { getCountryFlagCode } from "../helperFunction";
 
+const TABS = [
+  ["chapters", "Chapters"],
+  ["comments", "Comments"],
+  ["details", "Details"],
+];
+const CHAPTERS_PER_PAGE = 30;
+
+function ActionButton({ icon, label, active, activeClass = "text-gold", disabled, onClick, iconClass = "" }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex w-16 flex-col items-center gap-1 text-xs transition-colors disabled:opacity-40 cursor-pointer ${
+        active ? activeClass : "text-default-500 hover:text-foreground"
+      }`}
+    >
+      <span className={`text-2xl ${iconClass}`}>{icon}</span>
+      {label}
+    </button>
+  );
+}
+
 function BookDetails() {
-    const { slug } = useParams();
-    const navigate = useNavigate();
-    const [book, setBook] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [showFullDescription, setShowFullDescription] = useState(false);
-    const [activeTab, setActiveTab] = useState('chapters');
-    const [isLiked, setIsLiked] = useState(false);
-    const [isBookmarked, setIsBookmarked] = useState(false);
-		const [isSubscribedToAlerts, setIsSubscribedToAlerts] = useState(false);
-    const [isTogglingAlert, setIsTogglingAlert] = useState(false);
-		const [justActivatedBell, setJustActivatedBell] = useState(false);
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  const { auth, isAuthenticated } = useAuth();
+  const isAdminUser = auth?.user?.role === "admin";
 
-		// State to store the specific chapter the user left off at
-    const [lastReadChapter, setLastReadChapter] = useState(null);
-    
-    const { auth, isAuthenticated } = useAuth(); // Set to null for anonymous access
-		// console.log("auth in BookDetails:", auth);
-		const isAdminUser = auth?.user?.role === 'admin';
+  const [book, setBook] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState("chapters");
+  const [showFullDescription, setShowFullDescription] = useState(false);
+  const [isLiked, setIsLiked] = useState(false);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [isSubscribedToAlerts, setIsSubscribedToAlerts] = useState(false);
+  const [isTogglingAlert, setIsTogglingAlert] = useState(false);
+  const [justActivatedBell, setJustActivatedBell] = useState(false);
+  const [lastReadChapter, setLastReadChapter] = useState(null);
+  const [isSortDesc, setIsSortDesc] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(CHAPTERS_PER_PAGE);
+  const [showFloatingButton, setShowFloatingButton] = useState(false);
+  const playButtonRef = useRef(null);
 
-		// Refs for floating button logic
-		const startReadingButtonRef = useRef(null); // The static button in the UI
-		// const bottomSentinelRef = useRef(null);  // The marker at the bottom of the page
+  useEffect(() => {
+    const fetchBookData = async () => {
+      setLoading(true);
+      setLastReadChapter(null);
+      setIsSubscribedToAlerts(false);
+      try {
+        const bookRes = await api.get(`/books/${slug}`);
+        const fetchedBook = bookRes.data.data;
 
-		const [showFloatingButton, setShowFloatingButton] = useState(false);
-		// const [stopFloating, setStopFloating] = useState(false); 
-		// console.log(navigate)
-
-		// State for Chapter Sorting (true = Descending/Newest first)
-    const [isSortDesc, setIsSortDesc] = useState(true);
-
-    // Fetch book details & User Progress
-    useEffect(() => {
-        const fetchBookData  = async () => {
-            setLoading(true);
-						// ---------------------------------------------------------
-            //  Explicitly reset progress state every time 
-            // the ID changes or auth status changes.
-            // ---------------------------------------------------------
-            setLastReadChapter(null);
-						setIsSubscribedToAlerts(false);
-            try {
-							// 1. Fetch book first using the slug
-							const bookRes = await api.get(`/books/${slug}`);
-							const fetchedBook = bookRes.data.data;
-							
-							// --- NEW: Instantly redirect to the slug URL if they are using an old ID ---
-							if (fetchedBook.slug && slug !== fetchedBook.slug) {
-								navigate(`/book/${fetchedBook.slug}`, { replace: true });
-								return; // Stop running here; the new URL will automatically trigger a fresh load
-							}
-
-							setBook(fetchedBook);
-
-							// 2. Extract real ID to use for auth-dependent endpoints
-							const bookId = fetchedBook._id;
-							
-							// 3. Conditionally fetch like/bookmark/progress if logged in
-								if (isAuthenticated) {
-									const promises = [
-										api.get(`/books/${bookId}/like-status`),
-										api.get(`/books/${bookId}/bookmark-status`),
-										// Fetch continue reading list to check progress
-										api.get('/user/continue-reading'),
-										api.get(`/books/${bookId}/notifications`),
-									];
-
-									// Fetch book details, like status, bookmark status, and continue reading list in parallel
-									const results = await Promise.allSettled(promises);
-									const likeRes = results[0];
-									const bookmarkRes = results[1];
-									const progressRes = results[2];
-									const notificationRes = results[3];
-									// if (bookRes.status === "fulfilled") setBook(bookRes.value.data.data);
-									if (likeRes?.status === "fulfilled") setIsLiked(likeRes.value.data.isLiked);
-									if (bookmarkRes?.status === "fulfilled") setIsBookmarked(bookmarkRes.value.data.isBookmarked);
-	
-									// Process Reading Progress
-									if (progressRes?.status === "fulfilled") {
-											const continueList = progressRes.value.data.data || [];
-											// Find if THIS book is in the list
-											const currentProgress = continueList.find(item => item.bookId === bookId);
-											if (currentProgress && currentProgress.lastChapter) {
-													setLastReadChapter(currentProgress.lastChapter);
-											}
-									}
-									if (notificationRes?.status === "fulfilled") {
-                        setIsSubscribedToAlerts(
-                            Boolean(notificationRes.value.data?.data?.isReceivingAlerts)
-                        );
-									}
-								}
-								
-	
-                setError(null);
-            } catch (err) {
-                const errorMessage = err.response?.data?.message || "Failed to load book details.";
-                setError(errorMessage);
-                console.error("Error fetching book details:", errorMessage);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchBookData();
-    }, [slug, isAuthenticated, navigate]);
-
-		// Handle Floating Button Visibility & Latching
-    useEffect(() => {
-			const button = startReadingButtonRef.current;
-        if (!button) return;
-
-        const topObserver = new IntersectionObserver(
-            ([entry]) => {
-                // Show floating button when static button is NOT visible
-                setShowFloatingButton(!entry.isIntersecting);
-            },
-            { threshold: 0 }
-        );
-
-        topObserver.observe(button);
-        return () => topObserver.disconnect();
-			
-		}, [book]); // Re-run when book loads
-
-
-		// Dynamically update tab title
-		useEffect(() => {
-			if (loading) {
-				document.title = "Loading Book… | Novel Angel";
-			} else if (book?.title) {
-				document.title = `${startCase(book.title)} | Novel Angel`;
-			} else {
-				document.title = "Book Not Found | Novel Angel";
-			}
-		}, [loading, book?.title]);
-				
-    // Toggle Like (requires authentication)
-    const handleToggleLike = async () => {
-        if (!isAuthenticated) {
-            setError("Please log in to like this book.");
-            // TODO: Navigate to login when auth is implemented
-            // navigate('/login', { state: { from: `/book/${id}` } });
-            return;
+        // Old ID links redirect to the slug URL
+        if (fetchedBook.slug && slug !== fetchedBook.slug) {
+          navigate(`/book/${fetchedBook.slug}`, { replace: true });
+          return;
         }
+        setBook(fetchedBook);
+        const bookId = fetchedBook._id;
 
-				// Optimistically update UI
-				const prevLiked = isLiked;
-				const prevLikeCount = book.likeCount || 0;
-				const newLiked = !prevLiked;
-				const newLikeCount = prevLikeCount + (newLiked ? 1 : -1);
-				
-				setIsLiked(newLiked);
-				setBook((prev) => ({ ...prev, likeCount: newLikeCount }));
-        
-				try {
-					await api.post(`/books/${book._id}/toggle-like`);
-				} catch (err) {
-					// Revert on failure
-					setIsLiked(prevLiked);
-					setBook((prev) => ({ ...prev, likeCount: prevLikeCount }));
-					setError(err.response?.data?.message || "Unable to like this book.");
-				} 
+        if (isAuthenticated) {
+          const [likeRes, bookmarkRes, progressRes, notificationRes] = await Promise.allSettled([
+            api.get(`/books/${bookId}/like-status`),
+            api.get(`/books/${bookId}/bookmark-status`),
+            api.get("/user/continue-reading"),
+            api.get(`/books/${bookId}/notifications`),
+          ]);
+          if (likeRes.status === "fulfilled") setIsLiked(likeRes.value.data.isLiked);
+          if (bookmarkRes.status === "fulfilled") setIsBookmarked(bookmarkRes.value.data.isBookmarked);
+          if (progressRes.status === "fulfilled") {
+            const current = (progressRes.value.data.data || []).find((item) => item.bookId === bookId);
+            if (current?.lastChapter) setLastReadChapter(current.lastChapter);
+          }
+          if (notificationRes.status === "fulfilled") {
+            setIsSubscribedToAlerts(Boolean(notificationRes.value.data?.data?.isReceivingAlerts));
+          }
+        }
+        setError(null);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load book details.");
+      } finally {
+        setLoading(false);
+      }
     };
-    
-    // Toggle Bookmark (requires authentication)
-    const handleToggleBookmark = async () => {
-        if (!isAuthenticated) {
-            setError("Please log in to bookmark this book.");
-            // TODO: Navigate to login when auth is implemented
-            // navigate('/login', { state: { from: `/book/${id}` } });
-            return;
-        }
-        
-				// Optimistically update UI
-				const prevBookmarked = isBookmarked;
-				setIsBookmarked(!prevBookmarked);
+    fetchBookData();
+  }, [slug, isAuthenticated, navigate]);
 
-				try {
-					await api.post(`/books/${book._id}/toggle-bookmark`);
-				} catch (err) {
-					// Revert on failure
-					setIsBookmarked(prevBookmarked);
-					setError(err.response?.data?.message || "Unable to bookmark this book.");
-				}
-    };
+  // Floating "Read" button appears on mobile once the main one scrolls away
+  useEffect(() => {
+    const button = playButtonRef.current;
+    if (!button) return;
+    const observer = new IntersectionObserver(([entry]) => setShowFloatingButton(!entry.isIntersecting), { threshold: 0 });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [book]);
 
-		// Toggle Chapter Email Notifications (requires reader authentication)
-    const handleToggleNotifications = async () => {
-        if (!isAuthenticated) {
-            setError("Please log in to manage chapter email alerts.");
-            return;
-        }
+  useEffect(() => {
+    if (loading) document.title = "Loading Book… | Novel Angel";
+    else if (book?.title) document.title = `${startCase(book.title)} | Novel Angel`;
+    else document.title = "Book Not Found | Novel Angel";
+  }, [loading, book?.title]);
 
-        if (isAdminUser) {
-            setError("Admin accounts do not receive reader chapter alerts.");
-            return;
-        }
+  const handleToggleLike = async () => {
+    if (!isAuthenticated) return setError("Please log in to like this book.");
+    const prevLiked = isLiked;
+    const prevCount = book.likeCount || 0;
+    setIsLiked(!prevLiked);
+    setBook((prev) => ({ ...prev, likeCount: prevCount + (prevLiked ? -1 : 1) }));
+    try {
+      await api.post(`/books/${book._id}/toggle-like`);
+    } catch (err) {
+      setIsLiked(prevLiked);
+      setBook((prev) => ({ ...prev, likeCount: prevCount }));
+      setError(err.response?.data?.message || "Unable to like this book.");
+    }
+  };
 
-        if (isTogglingAlert) return;
+  const handleToggleBookmark = async () => {
+    if (!isAuthenticated) return setError("Please log in to bookmark this book.");
+    const prev = isBookmarked;
+    setIsBookmarked(!prev);
+    try {
+      await api.post(`/books/${book._id}/toggle-bookmark`);
+    } catch (err) {
+      setIsBookmarked(prev);
+      setError(err.response?.data?.message || "Unable to bookmark this book.");
+    }
+  };
 
-        const prevSubscribed = isSubscribedToAlerts;
-        const nextSubscribed = !prevSubscribed;
+  const handleToggleNotifications = async () => {
+    if (!isAuthenticated) return setError("Please log in to manage chapter email alerts.");
+    if (isAdminUser) return setError("Admin accounts do not receive reader chapter alerts.");
+    if (isTogglingAlert) return;
+    const prev = isSubscribedToAlerts;
+    setIsSubscribedToAlerts(!prev);
+    setJustActivatedBell(!prev);
+    setIsTogglingAlert(true);
+    try {
+      const res = await api.patch(`/books/${book._id}/notifications`, { subscribe: !prev });
+      setIsSubscribedToAlerts(Boolean(res.data?.data?.isReceivingAlerts));
+    } catch (err) {
+      setIsSubscribedToAlerts(prev);
+      setError(err.response?.data?.message || "Unable to update notification settings.");
+    } finally {
+      setIsTogglingAlert(false);
+    }
+  };
 
-        // Optimistically update UI + trigger bell ring only when turning ON
-        setIsSubscribedToAlerts(nextSubscribed);
-				setJustActivatedBell(nextSubscribed);
-        setIsTogglingAlert(true);
+  const handleShare = async () => {
+    const shareData = { title: book.title, text: `Check out this novel: ${book.title}`, url: window.location.href };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else {
+        await navigator.clipboard.writeText(shareData.url);
+        setError("Link copied to clipboard!");
+      }
+    } catch (err) {
+      console.error("Error sharing:", err);
+    }
+  };
 
-        try {
-            const res = await api.patch(`/books/${book._id}/notifications`, {
-                subscribe: nextSubscribed,
-            });
-            setIsSubscribedToAlerts(Boolean(res.data?.data?.isReceivingAlerts));
-        } catch (err) {
-            // Revert on failure
-            setIsSubscribedToAlerts(prevSubscribed);
-            setError(err.response?.data?.message || "Unable to update notification settings.");
-        } finally {
-            setIsTogglingAlert(false);
-        }
-    };
+  const formatDate = (date) =>
+    new Date(date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 
-		const handleShare = async () => {
-			if (!book) return;
+  const chapters = book?.chapters || [];
+  const chapterNumbers = chapters.map((ch) => ch.chapterNo);
+  const firstChapterNo = chapterNumbers.length ? Math.min(...chapterNumbers) : 1;
+  const lastChapterNo = chapterNumbers.length ? Math.max(...chapterNumbers) : 1;
+  // Reader has reached the final chapter: offer to start over
+  const hasFinished = Boolean(lastReadChapter) && lastReadChapter.number >= lastChapterNo;
 
-			const shareData = {
-				title: book.title,
-				text: `Check out this novel: ${book.title}`,
-				url: window.location.href,
-			};
+  const getReadLink = () => {
+    const target = book?.slug || book?._id;
+    if (hasFinished) return `/book/${target}/chapter/${firstChapterNo}`;
+    if (lastReadChapter) return `/book/${target}/chapter/${lastReadChapter.number}`;
+    return `/book/${target}/chapter/${firstChapterNo}`;
+  };
 
-			try {
-				if (navigator.share) {
-					await navigator.share(shareData);
-				} else {
-					// fallback: copy link to clipboard
-					await navigator.clipboard.writeText(shareData.url);
-					setError("Link copied to clipboard!");
-				}
-			} catch (err) {
-				console.error("Error sharing:", err);
-			}
-		};
+  const freeCount = chapters.filter((ch) => ch.isLocked === false).length;
+  const sortedChapters = [...chapters].sort((a, b) => (isSortDesc ? b.chapterNo - a.chapterNo : a.chapterNo - b.chapterNo));
+  const readLabel = hasFinished ? "Read again" : lastReadChapter ? `Continue Ch. ${lastReadChapter.number}` : "Start reading";
+  const readIcon = hasFinished ? <FaRedoAlt /> : lastReadChapter ? <FaPlay /> : <FaBookOpen />;
 
+  return (
+    <div className="relative isolate">
+      {error && <AlertMessage message={error} onClose={() => setError(null)} />}
 
-    // Calculate free and locked chapters
-    const getChapterStats = (chapters) => {
-        const free = chapters.filter(ch => ch.isLocked === false).length;
-        const locked = chapters.length - free;
-        return { free, locked };
-    };
+      {/* Blurred cover as backdrop */}
+      {book && (
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[32rem] overflow-hidden">
+          <img src={book.bookImage} alt="" className="h-full w-full scale-125 object-cover opacity-40 blur-2xl saturate-150" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/70 to-background" />
+        </div>
+      )}
 
-    // Format release date
-    const formatDate = (date) => {
-        const fullDate = new Date(date).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
-        const year = new Date(date).toLocaleDateString('en-US', {
-            year: 'numeric'
-        });
-        return { fullDate, year };
-    };
-
-		// Helper to generate the correct read link
-    const getReadLink = () => {
-			// We now use book.slug and chapterNo instead of book._id and chapterId
-			const targetSlug = book?.slug || book?._id; // Fallback just in case
-
-        // Case 1: Continue Reading (User has progress)
-        if (lastReadChapter) {
-            return `/book/${targetSlug}/chapter/${lastReadChapter.number}`;
-        }
-
-        // Case 2: Start Reading (User has no progress, default to Chapter 1)
-        if (book?.chapters?.length > 0) {
-            // Find the chapter with the lowest number to ensure we start at the beginning
-            const firstChapter = book.chapters[0];
-            return `/book/${targetSlug}/chapter/${firstChapter.chapterNo}`;
-        }
-
-        // Case 3: Fallback (No chapters exist yet)
-        return `/book/${targetSlug}/chapter/1`;
-    };
-
-		// NEW: Computed property for sorted chapters
-    const sortedChapters = book?.chapters ? [...book.chapters].sort((a, b) => {
-        return isSortDesc ? b.chapterNo - a.chapterNo : a.chapterNo - b.chapterNo;
-    }) : [];
-
-    return (
-        <div className="container mx-auto px-2 md:px-10 py-8 min-h-screen">
-            {/* Error Alert */}
-            {error && (
-							<AlertMessage message={error} onClose={() => setError(null)} />
-            )}
-						
-            <div className="relative flex flex-col lg:flex-row gap-8">
-                {/* Left Section: Image and Details */}
-                <div className="w-full md:w-1/3 md:sticky md:top-20 flex flex-col gap-4 md:self-start ">
-                    {/* Book Image */}
-                    {loading ? (
-											<Skeleton className="relative h-[342.2px] md:h-[442.2px] w-[60%] md:w-[300px] aspect-[3/4] rounded-xl shadow-2xl group overflow-hidden self-center md:self-start" />
-                    ) : book ? (
-                        <div className="relative flex justify-center md:justify-start">
-													{/* ────────  Ambient Blur Background (YouTube Music Style) (mobile only) top-1/2 w-full h-[120%]  ──────── */}
-													<div className="absolute top-2/5 left-1/2 -translate-x-1/2 -translate-y-1/2 w-9/12 h-4/5 md:hidden -z-10 pointer-events-none">
-															<div className="relative w-full h-full ">
-																<img
-																		src={book.bookImage}
-																		alt={book.title}
-																		aria-hidden="true"
-																		className="w-full h-full object-cover blur-lg saturate-200 opacity-70 dark:opacity-90"
-																/>
-
-																{/* A subtle dark overlay to ensure it doesn't get too bright in dark mode */}
-																{/* <div className="absolute inset-0 bg-white/50 dark:bg-black/20 mix-blend-overlay rounded-full blur-3xl" /> */}
-														</div>
-													</div>
-
-														{/* Book cover */}
-														{/* Original container — keep overflow-hidden for image zoom */}
-														<div className="relative w-[60%] md:w-[300px] aspect-[3/4] rounded-xl shadow-2xl group overflow-hidden bg-gray-200 dark:bg-gray-800">
-															{/* Image is forced to fill container absolutely */}
-															<img
-																	src={book.bookImage}
-																	alt={book.title}
-																	decoding="async"
-																	className="absolute inset-0 w-full h-full object-cover object-center transform transition-transform duration-300 ease-in-out group-hover:scale-105"
-															/>
-															{/* Gradient Overlay */}
-															{/* <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-transparent to-transparent bg-opacity-100"></div> */}
-
-															{/* Gradient Overlay */}
-															<div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.1)_25%,transparent_50%,rgba(0,0,0,0.1)_75%,rgba(0,0,0,0.55)_100%)]" />
-
-															{/* Status Badge */}
-															<Chip
-																	color={book.status === 'ongoing' ? 'warning' : 'success'}
-																	variant="flat"
-																	className={`absolute top-4 left-4 uppercase font-bold ${book.status === "ongoing" ? "text-yellow-500" : "text-green-500" } backdrop-blur-md`}
-															>
-																	{capitalize(book.status)}
-															</Chip>
-																	
-															{/* Stats */}
-															<div className="flex justify-between absolute bottom-0 left-0 p-4 w-full">
-																	<p className="text-gold text-lg flex items-center gap-2 font-semibold">
-																			<FaHeart /> {book.likeCount || 0}
-																	</p>
-																	<p className="text-gray-300 text-lg flex items-center gap-2 font-semibold">
-																			<FaRegEye /> {book.views || 0}
-																	</p>
-															</div>
-                        </div>
-											</div>
-                    ) : null}
-
-										{/* ---------------------------------------------------- */}
-                    {/* Title placed here ONLY for mobile (md:hidden)   */}
-                    {/* ---------------------------------------------------- */}
-                    {!loading && book && (
-                        <div className="md:hidden flex flex-col sm:flex-row items-center justify-between gap-4 my-2 px-2">
-                            <h1 className="text-xl font-bold text-center sm:text-left text-gray-800 dark:text-gray-200 break-words flex-1">
-                                {startCase(book.title)}
-                            </h1>
-                            {book?.buyMeACoffeeLink && (
-                                <a 
-                                    href={book.buyMeACoffeeLink} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer" 
-                                    className="btn btn-sm btn-outline btn-warning glass-shimmer-effect w-full sm:w-auto flex items-center justify-center gap-2 whitespace-nowrap px-4"
-                                >
-                                    <GrDownload className="text-base" /> 
-                                    <span>Buy Complete Ebook</span>
-                                </a>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Tags */}
-                    {loading ? (
-                        <div className="flex gap-2 flex-wrap">
-                            <Skeleton className="h-6 w-16 rounded-full" />
-                            <Skeleton className="h-6 w-24 rounded-full" />
-                            <Skeleton className="h-6 w-20 rounded-full" />
-                            <Skeleton className="h-6 w-18 rounded-full" />
-                        </div>
-                    ) : book ? (
-                        <div className="flex gap-2 flex-wrap self-center md:self-start">
-                            {book.tags.map((tag, index) => (
-                                <Chip 
-																	key={index} 
-																	color="primary" 
-																	variant="bordered" 
-																	size="sm"
-																	isPressable
-																	onClick={() => navigate(`/novels?tags=${encodeURIComponent(tag)}`)}
-																	className="cursor-pointer hover:bg-cyan-500/10 transition-all"
-																	>
-                                    {startCase(tag)}
-                                </Chip>
-                            ))}
-                        </div>
-                    ) : null}
-
-                    {/* Book Details Card */}
-                    {loading ? (
-                        <Card className="w-[full]">
-                            <CardBody className="gap-4">
-															<div className="grid grid-cols-2 gap-4">
-                                    {/* Mimic grid items */}
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-3 w-3/4 rounded-full" />
-                                        <Skeleton className="h-4 w-full rounded-full" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-3 w-3/4 rounded-full" />
-                                        <Skeleton className="h-4 w-full rounded-full" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-3 w-3/4 rounded-full" />
-                                        <Skeleton className="h-4 w-full rounded-full" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-3 w-3/4 rounded-full" />
-                                        <Skeleton className="h-4 w-full rounded-full" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-3 w-3/4 rounded-full" />
-                                        <Skeleton className="h-4 w-full rounded-full" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-3 w-3/4 rounded-full" />
-                                        <Skeleton className="h-4 w-full rounded-full" />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Skeleton className="h-8 w-8 rounded-full" />
-                                    </div>
-                                    <div className="">
-                                        <Skeleton className="h-10 w-full rounded-xl" />
-                                    </div>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    ) : book ? (
-                        <Card
-													
-													className="bg-gray-50 dark:bg-[#0f1419] border border-cyan-500 shadow-md shadow-cyan-500/30">
-                            <CardBody className=" p-6">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <p className="text-sm text-gray-500 dark:text-[#afafaf]">Author</p>
-                                        <p className="medium text-sm">{startCase(book.author)}</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-gray-500 dark:text-[#afafaf]">Released</p>
-                                        <p className="medium text-sm">{formatDate(book.createdAt).year}</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-gray-500 dark:text-[#afafaf]">Chapters</p>
-                                        <p className="medium text-sm">{book.chapters.length}</p>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-gray-500 dark:text-[#afafaf]">Free Chapters</p>
-                                        <p className="medium text-sm text-amber-500">
-                                            {getChapterStats(book.chapters).free}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="text-sm text-gray-500 dark:text-[#afafaf]">Category</p>
-                                        <p className="medium text-sm">{startCase(book.category)}</p>
-                                    </div>
-
-                                    <div>
-                                        <p className="text-sm text-gray-500 dark:text-[#afafaf]">Uploaded By</p>
-                                        <p className="medium text-sm">{book.uploadedBy.username}</p>
-                                    </div>
-
-
-                                    <div className="">
-                                        <div className="flex items-center">
-                                            {book.country && (
-                                                <img
-                                                    src={`https://hatscripts.github.io/circle-flags/flags/${getCountryFlagCode(book.country)}.svg`}
-                                                    alt={`${book.country} flag`}
-                                                    className="w-8 h-8 rounded-full"
-                                                    onError={(e) => {
-                                                        e.target.src = 'https://hatscripts.github.io/circle-flags/flags/un.svg';
-                                                    }}
-                                                />
-                                            )}
-                                
-                                        </div>
-                                    </div>
-
-																		{/* Start Reading button (inside card - Static) */}
-																			<Button
-																				ref={startReadingButtonRef}
-																				as={Link}
-																				to={getReadLink()}
-																				variant="bordered"
-																				size="md"
-																				className="w-full border-cyan-500 text-cyan-500 force-cyan"
-																				startContent={lastReadChapter ? <FaPlay /> : <FaBookOpen />}
-																			>
-																					{lastReadChapter ? `Continue: Ch. ${lastReadChapter.number}` : "Start Reading"}
-																			</Button>
-                                </div>                             
-                            </CardBody>
-                        </Card>
-                    ) : null}
-
-                   {/* Action Buttons (Bookmark, Like, Chapter Alerts Bell, Share) */}
-                    {loading ? (
-                        <div className="flex gap-2 justify-around">
-                            <Skeleton className="w-10 h-10 rounded-lg" />
-                            <Skeleton className="w-10 h-10 rounded-lg" />
-                            <Skeleton className="w-10 h-10 rounded-lg" />
-                            <Skeleton className="w-10 h-10 rounded-lg" />
-                        </div>
-                    ) : 
-											book && (
-                        <div className="flex justify-around items-center">
-                            <Tooltip content={isBookmarked ? "Remove Bookmark" : "Bookmark Novel"}>
-                                <Button
-                                    color={isBookmarked ? 'success' : 'default'}
-                                    variant={isBookmarked ? 'faded' : 'bordered'}
-                                    isIconOnly
-                                    aria-label="bookmark"
-                                    onClick={handleToggleBookmark}
-                                    isDisabled={!auth}
-                                >
-                                    <FaBookmark />
-                                </Button>
-                            </Tooltip>
-
-                            <Tooltip content={isLiked ? "Unlike Novel" : "Like Novel"}>
-                                <Button
-                                    color={isLiked ? 'danger' : 'default'}
-                                    variant={isLiked ? 'faded' : 'bordered'}
-                                    isIconOnly
-                                    aria-label="Like"
-                                    onClick={handleToggleLike}
-                                    isDisabled={!auth}
-                                >
-                                    <FaHeart />
-                                </Button>
-                            </Tooltip>
-
-                            {/* Chapter Release Email Alert Toggle */}
-                            {!isAdminUser && (
-                                <Tooltip
-                                    content={
-                                        !auth
-                                            ? "Log in to enable chapter email alerts"
-                                            : isSubscribedToAlerts
-                                            ? "Chapter email alerts ON (Click to mute)"
-                                            : "Get email alerts for new chapters"
-                                    }
-                                >
-                                    <Button
-                                        color={isSubscribedToAlerts ? 'warning' : 'default'}
-                                        variant={isSubscribedToAlerts ? 'faded' : 'bordered'}
-                                        isIconOnly
-                                        aria-label={
-                                            isSubscribedToAlerts
-                                                ? "Mute chapter email alerts"
-                                                : "Enable chapter email alerts"
-                                        }
-                                        onClick={handleToggleNotifications}
-                                        isDisabled={!auth || isTogglingAlert}
-                                    >
-                                        {isSubscribedToAlerts ? (
-                                            <MdNotificationsActive 
-																							onAnimationEnd={() => setJustActivatedBell(false)}
-																							className={`text-blue-400 text-xl ${
-																								justActivatedBell ? "animate__animated animate__swing" : ""
-																						}`} />
-                                        ) : (
-                                            <MdNotificationsOff className="text-gray-400 text-xl" />
-                                        )}
-                                    </Button>
-                                </Tooltip>
-                            )}
-
-                            <Tooltip content="Share Novel">
-                                <Button
-                                    color="default"
-                                    variant="faded"
-                                    isIconOnly
-                                    aria-label="share"
-                                    onClick={handleShare}
-                                >
-                                    <IoIosShareAlt className="text-lg" />
-                                </Button>
-                            </Tooltip>
-                        </div>
-													)}
-                    
-                </div>
-
-								{/* Sentinel div for floating button visibility */}
-								{/* <div ref={cardRef} style={{ height: '1px' }} /> */}
-
-                {/* Right Section: Title and Tabs */}
-							<div className="w-full lg:w-2/3 flex flex-col gap-5">
-                <div className="">
-                    {loading ? (
-                        <Card className="w-full">
-                            <CardBody className="gap-4">
-                                <Skeleton className="h-8 w-2/3 rounded-2xl" />
-                                <div className="flex gap-2 mb-4">
-																	<Skeleton className="flex-1 h-8 rounded-lg" />
-																	<Skeleton className="flex-1 h-8 rounded-lg" /> 
-                                </div>
-                              {/* Mimic summary content (default tab) */}
-                                <div className="space-y-2">
-                                    <Skeleton className="h-5 w-full rounded-full" />
-                                    <Skeleton className="h-5 w-full rounded-full" />
-                                    <Skeleton className="h-5 w-5/6 rounded-full" />
-                                    <Skeleton className="h-5 w-4/6 rounded-full" />
-                                    
-                                </div>
-                            </CardBody>
-                        </Card>
-                    ) : book ? (
-                        <Card className="w-full shadow-xl bg-custom-striped-light dark:bg-custom-striped">
-                            <CardBody className="md:p-6">
-                                <div className="hidden md:flex justify-between items-start xl:items-center gap-4 mb-6">
-                                    <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200 break-words flex-1">
-                                        {startCase(book.title)}
-                                    </h2>
-                                    {book?.buyMeACoffeeLink && (
-                                        <div className="shrink-0 animate__animated animate__fadeIn">
-                                            <a 
-                                                href={book.buyMeACoffeeLink} 
-                                                target="_blank" 
-                                                rel="noopener noreferrer" 
-                                                className="btn btn-outline btn-warning glass-shimmer-effect flex items-center justify-center gap-2 whitespace-nowrap px-6"
-                                            >
-                                                <GrDownload className="text-lg" /> 
-                                                <span>Buy Complete Ebook</span>
-                                            </a>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Tabs */}
-                                <div className="flex gap-2 mb-6 rounded-lg bg-[#e6e6e6] dark:bg-[#1a1b23]">
-                                    <Button
-                                        className={`w-1/2 ${activeTab === 'summary' ? 'bg-cyan-500 text-black' : ''}`}
-                                        variant={activeTab === 'summary' ? 'solid' : 'light'}
-																				size="sm"
-                                        onClick={() => setActiveTab('summary')}
-                                    >
-                                        Summary
-                                    </Button>
-                                    <Button
-                                        className={`w-1/2 ${activeTab === 'chapters' ? 'bg-cyan-500 text-black' : ''}`}
-                                        variant={activeTab === 'chapters' ? 'solid' : 'light'}
-																				size="sm"
-                                        onClick={() => setActiveTab('chapters')}
-                                    >
-                                        Chapters
-                                    </Button>
-                                </div>
-
-                                {/* Summary Tab */}
-                                {activeTab === 'summary' && (
-                                    <div className="prose dark:prose-invert max-w-none">
-                                        <span className="text-base text-gray-700 dark:text-gray-300 leading-relaxed mr-2 whitespace-pre-wrap">
-                                            {showFullDescription
-                                                ? book.description
-                                                : truncate(book.description, { length: 600 })}
-                                        </span>
-                                        {book.description.length > 300 && !showFullDescription && (
-                                          <span 
-																						onClick={() => setShowFullDescription(true)}
-																						className="text-blue-500 text-sm hover:underline cursor-pointer"
-                                          >
-																							Show More
-                                          </span>
-                                        )}
-                                    </div>
-                                )}
-
-                                {/* Chapters Tab */}
-                                {activeTab === 'chapters' && (
-																	<>
-																	{/* text-gray-900 dark:text-white text-xl font-semibold p-2 */}
-																				{/* NEW: Sort Toggle inserted into Header */}
-																					<div className="flex items-center gap-2">
-																							<h3 className="text-gray-900 dark:text-white text-lg font-semibold p-2">
-																									Chapters
-																							</h3>
-																							<button 
-																									onClick={() => setIsSortDesc(!isSortDesc)}
-																									className="btn btn-ghost btn-circle btn-sm text-gray-400 hover:text-white"
-																									title={isSortDesc ? "Sort Oldest First" : "Sort Newest First"}
-																							>
-																									{isSortDesc ? <PiSortAscendingBold  className="text-lg" /> : <PiSortDescendingBold   className="text-lg" />}
-																							</button>
-																					</div>
-                                    <div className="space-y-2">
-                                        {sortedChapters.map((chapter) => {
-																					// Define user-specific states
-																					const isPurchased = auth?.user?.unlockedChapters?.includes(chapter._id);
-																					const isAdmin = auth?.user?.role === 'admin';
-
-																					// State 1: Show as "Locked" (Red Icon, Coin Cost)
-																					// This is true ONLY if the chapter is locked, the user hasn't bought it, AND the user is not an admin.
-																					const showAsLocked = chapter.isLocked && !isPurchased && !isAdmin;
-																					
-																					// State 2: Show as "Purchased" (Green Icon, "Read" Button)
-																					// This is true ONLY if the chapter is locked, the user bought it, AND the user is not an admin.
-																					const showAsPurchased = chapter.isLocked && isPurchased && !isAdmin;
-
-																					// State 3: Show as "Free" (Blue Icon, "Read" Button)
-																					// This is the default 'else' case, which covers:
-																					// 1. Chapters that are actually free (!chapter.isLocked)
-																					// 2. Any chapter being viewed by an admin (isAdmin)
-								
-																					return(
-                                            <div
-                                                key={chapter._id}
-                                                className="flex items-center justify-between p-2 rounded-lg bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors border border-gray-200 dark:border-gray-700"
-                                            >
-                                                <div className="flex items-start gap-3 flex-1 min-w-0">
-                                                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center border-2 ${
-																											showAsLocked
-																											? 'border-red-500 shadow-lg shadow-red-500/50' // Locked
-																											: showAsPurchased
-																											? 'border-green-500 shadow-lg shadow-green-500/50' // Unlocked (purchased)
-																											: 'border-cyan-500 shadow-lg shadow-cyan-500/50' // Free
-                                                    }`}>
-																											{ showAsLocked ? (
-																													<FaLock className="text-red-500 text-sm" />
-																												) : showAsPurchased ? (
-																													<FaLockOpen className="text-green-500 text-sm" />
-																												) : (
-																													<FaBookReader className="text-cyan-500 text-sm" />
-																											)}
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="text-sm md:text-base font-normal md:font-semibold text-gray-900 dark:text-white break-words">
-                                                            {chapter.chapterNo}. {startCase(chapter.title)}
-                                                        </p>
-                                                        <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                                            Released: {formatDate(chapter.createdAt).fullDate}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                                <Button
-                                                    as={Link}
-                                                    to={`/book/${book.slug}/chapter/${chapter.chapterNo}`}
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="ml-4 border border-cyan-500 text-cyan-500 force-cyan text-sm font-medium"
-                                                    startContent={showAsLocked && chapter.coinCost
-																											? <GiTwoCoins />
-																											: null}
-																										>
-                                                    {showAsLocked && chapter.coinCost ? chapter.coinCost : 'Read'}
-                                                </Button>
-                                            </div>
-																				)
-																					})}
-                                    </div>
-																		</>
-                                )}
-                            </CardBody>
-                        </Card>
-                    ) : null}
-                </div>
-
-								{/* Comments Section */}
-								{activeTab === 'summary' && book && (
-									<div className="">
-											<BookComments 
-												bookId={book._id} 
-												isAuthenticated={isAuthenticated}
-											/>
-									</div>
-								)}
-
-							</div>
+      <div className="mx-auto max-w-6xl px-4 pb-10 pt-6 md:pt-10">
+        {/* HERO */}
+        {loading ? (
+          <div className="grid items-start gap-8 md:grid-cols-[16rem_1fr]">
+            <Skeleton className="mx-auto aspect-[3/4] w-44 rounded-2xl md:w-64" />
+            <div className="space-y-4">
+              <Skeleton className="h-10 w-2/3 rounded-xl" />
+              <Skeleton className="h-4 w-1/2 rounded-xl" />
+              <Skeleton className="h-12 w-48 rounded-full" />
+              <Skeleton className="h-20 w-full rounded-xl" />
+            </div>
+          </div>
+        ) : book ? (
+          <section className="grid items-start gap-6 md:grid-cols-[16rem_1fr] md:gap-10">
+            <div className="mx-auto aspect-[3/4] w-44 overflow-hidden rounded-2xl bg-content2 shadow-2xl md:w-64">
+              <img src={book.bookImage} alt={book.title} decoding="async" className="h-full w-full object-cover" />
             </div>
 
-					{/* Recommendations Section - Full Width */}
-					<BookRecommendations />
+            <div className="text-center md:text-left">
+              <p className={`text-xs font-bold uppercase tracking-widest ${book.status === "ongoing" ? "text-warning" : "text-success"}`}>
+                {book.status}
+              </p>
+              <h1 className="mt-1 font-erica font-normal capitalize text-4xl leading-tight tracking-tight md:text-5xl">{book.title}</h1>
 
-					{/* --- STICKY BUTTON IMPLEMENTATION --- 
-              1. 'sticky': Makes it stick.
-              2. 'bottom-4': Sets the distance from the bottom of the viewport.
-              3. 'z-20': Ensures it sits on top of content.
-              4. 'mt-4': Adds space so it doesn't overlap the very last element immediately.
-					*/}
+              <p className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-default-500 md:justify-start">
+                <span>{new Date(book.createdAt).getFullYear()}</span>
+                <span>{chapters.length} chapters</span>
+                <span className="font-semibold text-gold">{freeCount} free</span>
+                <span className="flex items-center gap-1"><FaRegEye /> {book.views || 0}</span>
+                <span className="flex items-center gap-1"><FaHeart className="text-gold" /> {book.likeCount || 0}</span>
+                {book.country && (
+                  <img
+                    src={`https://hatscripts.github.io/circle-flags/flags/${getCountryFlagCode(book.country)}.svg`}
+                    alt={`${book.country} flag`}
+                    className="h-5 w-5 rounded-full"
+                    onError={(e) => (e.currentTarget.src = "https://hatscripts.github.io/circle-flags/flags/un.svg")}
+                  />
+                )}
+              </p>
 
-						<div className="md:hidden sticky bottom-0 z-20 w-full pb-2">
-							{showFloatingButton && (
-								<div className="px-4 animate__animated animate__fadeInUp">
-										<Button
-											as={Link}
-											to={getReadLink()}
-											variant="solid"
-											size="md"
-											radius="md"
-											startContent={lastReadChapter ? <FaPlay /> : <FaBookOpen />}
-											className="w-full force-cyan-solid"
-										>
-											{lastReadChapter ? `Continue Reading Ch. ${lastReadChapter.number}` : "Start Reading"}
-										</Button>
-								</div>
-							)}
-						</div>
+              <div className="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
+                {book.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => navigate(`/novels?tags=${encodeURIComponent(tag)}`)}
+                    className="rounded-full bg-content2 px-3 py-1 text-xs capitalize font-semibold text-default-600 transition-colors cursor-pointer hover:bg-content3"
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row md:justify-start">
+                <Button
+                  ref={playButtonRef}
+                  as={Link}
+                  to={getReadLink()}
+                  radius="full"
+                  size="lg"
+                  startContent={readIcon}
+                  className="w-full bg-gold px-10 font-bold text-black sm:w-auto"
+                >
+                  {readLabel}
+                </Button>
+                {book.buyMeACoffeeLink && (
+                  <Button
+                    as="a"
+                    href={book.buyMeACoffeeLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    radius="full"
+                    size="lg"
+                    variant="bordered"
+                    startContent={<GrDownload />}
+                    className="w-full font-bold sm:w-auto"
+                  >
+                    Buy complete ebook
+                  </Button>
+                )}
+              </div>
+
+              <div className="mt-5 flex justify-center gap-2 md:justify-start">
+                <ActionButton
+                  icon={isBookmarked ? <FaBookmark /> : <FaRegBookmark />}
+                  label={isBookmarked ? "Saved" : "Save"}
+                  active={isBookmarked}
+                  onClick={handleToggleBookmark}
+                  disabled={!auth}
+                />
+                <ActionButton
+                  icon={isLiked ? <FaHeart /> : <FaRegHeart />}
+                  label={isLiked ? "Liked" : "Like"}
+                  active={isLiked}
+                  activeClass="text-danger"
+                  onClick={handleToggleLike}
+                  disabled={!auth}
+                />
+                {!isAdminUser && (
+                  <ActionButton
+                    icon={isSubscribedToAlerts ? <MdNotificationsActive /> : <MdNotificationsNone />}
+                    label={isSubscribedToAlerts ? "Alerts on" : "Alerts"}
+                    active={isSubscribedToAlerts}
+                    activeClass="text-cyan-500"
+                    onClick={handleToggleNotifications}
+                    disabled={!auth || isTogglingAlert}
+                    iconClass={justActivatedBell ? "animate__animated animate__swing" : ""}
+                  />
+                )}
+                <ActionButton icon={<IoIosShareAlt />} label="Share" onClick={handleShare} />
+              </div>
+
+              <div className="mt-5 max-w-2xl md:max-w-none">
+                <p className={`whitespace-pre-wrap text-left text-default-600 ${showFullDescription ? "" : "line-clamp-3"}`}>
+                  {book.description}
+                </p>
+                {book.description?.length > 200 && (
+                  <button type="button" onClick={() => setShowFullDescription((v) => !v)} className="mt-1 text-sm font-semibold text-gold hover:underline">
+                    {showFullDescription ? "Show less" : "Show more"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* TABS */}
+        {book && (
+          <section className="mt-10">
+            <div role="tablist" className="flex gap-6 border-b border-divider">
+              {TABS.map(([id, label]) => (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={activeTab === id}
+                  onClick={() => setActiveTab(id)}
+                  className={`-mb-px border-b-2 pb-3 cursor-pointer text-sm font-bold uppercase tracking-wide transition-colors ${
+                    activeTab === id ? "border-gold text-foreground" : "border-transparent text-default-500 hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {activeTab === "chapters" && (
+              <div className="mt-4">
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-sm text-default-500">{chapters.length} chapters</p>
+                  <button
+                    type="button"
+                    onClick={() => setIsSortDesc((v) => !v)}
+                    className="flex items-center gap-1 rounded-full bg-content2 px-3 py-1 text-xs font-semibold text-default-600 hover:bg-content3"
+                  >
+                    {isSortDesc ? <PiSortDescendingBold /> : <PiSortAscendingBold />}
+                    {isSortDesc ? "Newest first" : "Oldest first"}
+                  </button>
+                </div>
+
+                <ul className="divide-y divide-divider">
+                  {sortedChapters.slice(0, visibleCount).map((chapter) => {
+                    const isPurchased = auth?.user?.unlockedChapters?.includes(chapter._id);
+                    const showAsLocked = chapter.isLocked && !isPurchased && !isAdminUser;
+                    const showAsPurchased = chapter.isLocked && isPurchased && !isAdminUser;
+                    const isResume = lastReadChapter?.number === chapter.chapterNo;
+
+                    return (
+                      <li key={chapter._id}>
+                        <Link
+                          to={`/book/${book.slug}/chapter/${chapter.chapterNo}`}
+                          className="group flex items-center gap-4 rounded-xl px-2 py-3 transition-colors hover:bg-content2"
+                        >
+                          <span className="w-10 shrink-0 text-center text-xl font-bold text-default-400">{chapter.chapterNo}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate capitalize font-semibold group-hover:text-gold">{chapter.title}</p>
+                            <p className="mt-0.5 text-xs text-default-500">
+                              {formatDate(chapter.createdAt)}
+                              {isResume && <span className="ml-2 font-bold text-gold">{hasFinished ? "Last read" : "Resume here"}</span>}
+                            </p>
+                          </div>
+                          <span className="flex shrink-0 items-center gap-1.5 text-sm font-bold">
+                            {showAsLocked ? (
+                              chapter.coinCost ? (
+                                <span className="flex items-center gap-1 text-gold"><GiTwoCoins /> {chapter.coinCost}</span>
+                              ) : (
+                                <FaLock className="text-danger" />
+                              )
+                            ) : showAsPurchased ? (
+                              <FaLockOpen className="text-success" />
+                            ) : (
+                              <FaPlay className="text-xs text-default-400 group-hover:text-gold" />
+                            )}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {visibleCount < sortedChapters.length && (
+                  <div className="mt-4 text-center">
+                    <Button radius="full" variant="bordered" className="font-bold" onPress={() => setVisibleCount((c) => c + CHAPTERS_PER_PAGE)}>
+                      Show more chapters ({sortedChapters.length - visibleCount} left)
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "comments" && (
+              <div className="mt-6">
+                <BookComments bookId={book._id} isAuthenticated={isAuthenticated} />
+              </div>
+            )}
+
+            {activeTab === "details" && (
+              <dl className="mt-6 grid grid-cols-2 gap-6 md:grid-cols-3">
+                {[
+                  ["Author", book.author],
+                  ["Category", book.category],
+                  ["Released", formatDate(book.createdAt)],
+                  ["Chapters", chapters.length],
+                  ["Free chapters", freeCount],
+                  ["Uploaded by", book.uploadedBy?.username],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs uppercase tracking-wide text-default-500">{label}</dt>
+                    <dd className="mt-1 font-semibold capitalize">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
+        )}
+      </div>
+
+				<div className="mx-auto max-w-6xl px-4 pb-10">
+						<BookRecommendations />
+				</div>
+
+      {/* Mobile floating read button, sits above the bottom nav */}
+      {showFloatingButton && book && (
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 px-4 md:hidden animate__animated animate__fadeInUp">
+          <Button as={Link} to={getReadLink()} radius="full" size="lg" startContent={readIcon} className="w-full bg-gold font-bold text-black shadow-xl">
+            {readLabel}
+          </Button>
         </div>
-    );
+      )}
+    </div>
+  );
 }
 
 export default BookDetails;
