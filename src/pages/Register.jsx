@@ -1,261 +1,257 @@
-import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Input } from "@heroui/input";
 import { Button } from "@heroui/button";
-import { Image } from "@heroui/image";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import { FaRegEyeSlash, FaRegEye } from "react-icons/fa";
-import registerImage from '../assets/man-chilling.gif'; // Add your image
-import { useAuth } from '../context/useAuth';
+import { RiGiftLine } from "react-icons/ri";
+import { useAuth } from "../context/useAuth";
 
-// Yup validation schema
 const schema = yup.object().shape({
-    username: yup
-        .string()
-        .min(3, "Username must be at least 3 characters")
-        .max(30, "Username must not exceed 30 characters")
-        .required("Username is required"),
-    email: yup
-        .string()
-        .email("Please enter a valid email address")
-        .required("Email is required"),
-    password: yup
-        .string()
-        .min(8, "Password must be at least 8 characters")
-        .required("Password is required"),
-    // confirmPassword: yup
-    //     .string()
-    //     .oneOf([yup.ref('password'), null], "Passwords must match")
-    //     .required("Please confirm your password"),
+  username: yup
+    .string()
+    .min(3, "Username must be at least 3 characters")
+    .max(30, "Username must not exceed 30 characters")
+    .required("Username is required"),
+  email: yup
+    .string()
+    .email("Please enter a valid email address")
+    .required("Email is required"),
+  password: yup
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .required("Password is required"),
 });
 
 function Register() {
-    const navigate = useNavigate();
-    const { register: registerUser, loading } = useAuth();
-    const [serverError, setServerError] = useState("");
-    const [showPassword, setShowPassword] = useState(false);
-    // const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-		const [searchParams] = useSearchParams();
-		const refFromUrl = searchParams.get('ref');
-		if (refFromUrl) {
-			sessionStorage.setItem('novelAngel_ref', refFromUrl);
-		}
-		const activeReferralCode = refFromUrl || sessionStorage.getItem('novelAngel_ref') || '';
+  const navigate = useNavigate();
+  const { register: registerUser, loading } = useAuth();
+  const [serverError, setServerError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
-    // React Hook Form setup
-    const {
-        register,
-        handleSubmit,
-        formState: { errors },
-    } = useForm({
-        resolver: yupResolver(schema),
-    });
+  const [searchParams] = useSearchParams();
+  const refFromUrl = searchParams.get("ref");
 
-    const onSubmit = async (data) => {
-        setServerError("");
+  useEffect(() => {
+    if (refFromUrl) {
+      sessionStorage.setItem("novelAngel_ref", refFromUrl);
+    }
+  }, [refFromUrl]);
 
-        const result = await registerUser(data.username, data.email, data.password, activeReferralCode);
-				
-        if (result.success) {
-           // Go back if possible, otherwise go home
-					sessionStorage.removeItem('novelAngel_ref');
-					if (window.history.state && window.history.state.idx > 0) {
-						navigate(-1);
-					} else {
-						navigate("/");
-					};
-        } else {
-					setServerError(result.error || "Registration failed. Please try again");
-        }
-    };
+  const activeReferralCode =
+    refFromUrl || sessionStorage.getItem("novelAngel_ref") || "";
 
-    return (
-        <div className="min-h-screen w-full flex bg-[#09090b] text-white">
-            {/* Left Side - Form */}
-            <div className="flex flex-col w-full lg:w-1/2 justify-center items-center">
-                <div className="w-full flex items-center justify-center p-2 h-3/4">
-                    <div className="w-3/4 h-3/4 max-w-md space-y-4">
-                        {/* Header */}
-                        <div className="text-center">
-                            <h2 className="text-3xl font-bold font-vibes text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500">
-                                Create your account
-                            </h2>
-                            <p className="text-gray-400">
-                                Start your reading adventure today
-                            </p>
-                        </div>
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: yupResolver(schema),
+  });
 
-                        {/* Server Error */}
-                        {serverError && (
-                            <div className="bg-red-500/10 border border-red-500 text-red-500 px-4 py-3 rounded-lg text-sm">
-                                {serverError}
-                            </div>
-                        )}
+  const onSubmit = async (data) => {
+    setServerError("");
 
-                        {/* Form */}
-                        {activeReferralCode && (
-                            <div className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-300">
-                                🎁 Referral code applied: {activeReferralCode} Verify your email after signup to claim +20 bonus coins!
-                            </div>
-                        )}
-                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                            <div className="flex flex-col gap-4 dark">
-                                <Input
-                                    {...register("username")}
-                                    type="text"
-                                    label="Username"
-                                    size="sm"
-                                    classNames={{
-                                        input: "text-base",
-                                    }}
-                                    isInvalid={!!errors.username}
-                                    errorMessage={errors.username?.message}
-                                />
+    const result = await registerUser(
+      data.username,
+      data.email,
+      data.password,
+      activeReferralCode
+    );
 
-                                <Input
-                                    {...register("email")}
-                                    type="email"
-                                    label="Email"
-                                    size="sm"
-                                    classNames={{
-                                        input: "text-base",
-                                    }}
-                                    isInvalid={!!errors.email}
-                                    errorMessage={errors.email?.message}
-                                />
+    if (result.success) {
+      sessionStorage.removeItem("novelAngel_ref");
+      if (window.history.state && window.history.state.idx > 0) {
+        navigate(-1);
+      } else {
+        navigate("/");
+      }
+    } else {
+      setServerError(result.error || "Registration failed. Please try again.");
+    }
+  };
 
-                                <Input
-                                    {...register("password")}
-                                    type={showPassword ? "text" : "password"}
-                                    label="Password"
-                                    size="sm"
-                                    classNames={{
-                                        input: "text-base",
-                                    }}
-                                    isInvalid={!!errors.password}
-                                    errorMessage={errors.password?.message}
-                                    endContent={
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowPassword((prev) => !prev)}
-                                            className="focus:outline-none cursor-pointer"
-                                        >
-                                            {showPassword ? (
-                                                <FaRegEyeSlash className="text-lg text-gray-400" />
-                                            ) : (
-                                                <FaRegEye className="text-lg text-gray-400" />
-                                            )}
-                                        </button>
-                                    }
-                                />
+  const handleGoogleSignUp = () => {
+    const query = activeReferralCode
+      ? `?ref=${encodeURIComponent(activeReferralCode)}`
+      : "";
+    window.location.href = `${import.meta.env.VITE_API_BASE_URL}/user/auth/google${query}`;
+  };
 
-                                {/* <Input
-                                    {...register("confirmPassword")}
-                                    type={showConfirmPassword ? "text" : "password"}
-                                    label="Confirm Password"
-                                    size="sm"
-                                    classNames={{
-                                        input: "text-base",
-                                    }}
-                                    isInvalid={!!errors.confirmPassword}
-                                    errorMessage={errors.confirmPassword?.message}
-                                    endContent={
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowConfirmPassword((prev) => !prev)}
-                                            className="focus:outline-none cursor-pointer"
-                                        >
-                                            {showConfirmPassword ? (
-                                                <FaRegEyeSlash className="text-lg text-gray-400" />
-                                            ) : (
-                                                <FaRegEye className="text-lg text-gray-400" />
-                                            )}
-                                        </button>
-                                    }
-                                /> */}
-                            </div>
+  return (
+    <div className="dark relative min-h-[100dvh] w-full flex flex-col items-center justify-center bg-[#09090b] text-white px-4 py-4 sm:py-12 overflow-hidden">
+      {/* Subtle Ambient Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-[-120px] left-1/2 -translate-x-1/2 w-[520px] h-[320px] rounded-full bg-gold/10 blur-[120px]"
+      />
 
-                            <Button
-                                type="submit"
-                                className="w-full"
-                                size="md"
-                                variant='ghost'
-                                color="warning"
-                                isLoading={loading}
-                            >
-                                {loading ? 'Creating account...' : 'Continue'}
-                            </Button>
-                        </form>
-
-                        {/* Divider */}
-                        <div className="divider">OR</div>
-
-                        {/* Google Sign Up */}
-                        <Button
-                            variant="ghost"
-                            className="w-full text-gray-700 dark:text-gray-300"
-                            size="md"
-                            color='default'
-                            startContent={
-                                <img 
-                                    alt="Google logo" 
-                                    loading="lazy" 
-                                    width="18" 
-                                    height="18" 
-                                    decoding="async" 
-                                    src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" 
-                                    style={{"color": "transparent"}}
-                                />
-                            }
-                            onClick={() =>{
-														const query = activeReferralCode ? `?ref=${encodeURIComponent(activeReferralCode)}` : '';
-														window.location.href = `${import.meta.env.VITE_API_BASE_URL}/user/auth/google${query}`;
-													}}
-                        >
-                            Continue with Google
-                        </Button>
-
-                        {/* Login Link */}
-                        <p className="text-center text-xs text-gray-600 dark:text-gray-400">
-                            Already have an account?{' '}
-                            <Link
-                                to="/login"
-                                className="text-gold hover:text-amber-500 font-semibold transition-colors"
-                            >
-                                Log in
-                            </Link>
-                        </p>
-
-                        {/* Terms */}
-                        <p className="text-center text-xs text-gray-500 dark:text-gray-500">
-                            By continuing, you agree to Novel Angel's{' '}
-                            <Link to="/terms" className="underline hover:text-gold transition-colors">
-                                Terms of Service
-                            </Link>{' '}
-                            and{' '}
-                            <Link to="/privacy" className="underline hover:text-gold transition-colors">
-                                Privacy Policy
-                            </Link>
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {/* Right Side - Image */}
-            <div className="hidden lg:flex lg:w-1/2">
-                <div className="flex items-center justify-center p-12">
-                    <Image
-                        height={560}
-                        width={560}
-                        alt="Join us"
-                        src={registerImage}
-                        className="max-w-full"
-                    />
-                </div>
-            </div>
+      <div className="relative z-10 w-full max-w-sm space-y-4 sm:space-y-7">
+        {/* Brand & Header */}
+        <div className="text-center space-y-1.5 sm:space-y-3">
+          <Link to="/" className="inline-block">
+            <img
+                src="https://novel-angel.s3.sa-east-1.amazonaws.com/novelangelNewLogoCompressedNB.png"
+                alt="Novel Angel"
+                className="h-22 w-auto mx-auto"
+            />
+          </Link>
+          <div>
+            <h1 className="mt-1 font-erica font-normal capitalize text-3xl leading-tight tracking-tight">
+              Create your account
+            </h1>
+            <p className="mt-1 text-sm text-zinc-400">
+              Start your reading adventure today
+            </p>
+          </div>
         </div>
+
+        {/* Referral Banner */}
+        {activeReferralCode && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-300 leading-relaxed">
+            <RiGiftLine className="text-base shrink-0 mt-0.5" />
+            <span>
+            Referral code <strong>{activeReferralCode}</strong> applied. Verify
+            your email after signup to claim <strong>+20 bonus coins</strong>.
+            </span>
+        </div>
+        )}
+
+        {/* Server Error */}
+        {serverError && (
+        <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+            {serverError}
+        </div>
+        )}
+
+        {/* Form */}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 sm:space-y-4">
+        <Input
+            {...register("username")}
+            type="text"
+            label="Username"
+            autoComplete="username"
+            variant="bordered"
+            radius="lg"
+            classNames={{
+            inputWrapper: "border-white/15 hover:border-white/30 group-data-[focus=true]:border-gold",
+            input: "text-base",
+            }}
+            isInvalid={!!errors.username}
+            errorMessage={errors.username?.message}
+        />
+
+        <Input
+            {...register("email")}
+            type="email"
+            label="Email"
+            autoComplete="email"
+            variant="bordered"
+            radius="lg"
+            classNames={{
+                inputWrapper: "border-white/15 hover:border-white/30 group-data-[focus=true]:border-gold",
+                input: "text-base",
+            }}
+            isInvalid={!!errors.email}
+            errorMessage={errors.email?.message}
+        />
+
+        <Input
+            {...register("password")}
+            type={showPassword ? "text" : "password"}
+            label="Password"
+            autoComplete="new-password"
+            variant="bordered"
+            radius="lg"
+            classNames={{
+                inputWrapper: "border-white/15 hover:border-white/30 group-data-[focus=true]:border-gold",
+                input: "text-base",
+            }}
+            isInvalid={!!errors.password}
+            errorMessage={errors.password?.message}
+            endContent={
+            <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="focus:outline-none cursor-pointer text-zinc-400 hover:text-white transition-colors"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+                {showPassword ? (
+                <FaRegEyeSlash className="text-lg" />
+                ) : (
+                <FaRegEye className="text-lg" />
+                )}
+            </button>
+            }
+        />
+
+        <Button
+            type="submit"
+            radius="full"
+            size="lg"
+            isLoading={loading}
+            className="w-full bg-gold text-black font-bold mt-2"
+        >
+            {loading ? "Creating account..." : "Create account"}
+        </Button>
+        </form>
+
+        {/* Divider */}
+        <div className="flex items-center gap-3 text-xs text-zinc-500">
+            <div className="flex-1 h-px bg-white/10" />
+            <span>or</span>
+            <div className="flex-1 h-px bg-white/10" />
+        </div>
+
+        {/* Google Sign Up */}
+        <Button
+            variant="bordered"
+            radius="full"
+            size="lg"
+            className="w-full border-white/15 hover:border-white/30 text-white font-semibold"
+            startContent={
+            <img
+                alt="Google logo"
+                loading="lazy"
+                width="18"
+                height="18"
+                decoding="async"
+                src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg"
+            />
+        }
+        onPress={handleGoogleSignUp}
+        >
+            Continue with Google
+        </Button>
+
+        {/* Footer Links */}
+        <div className="space-y-3 text-center pt-1">
+          <p className="text-sm text-zinc-400">
+            Already have an account?{" "}
+            <Link
+                to="/login"
+                className="text-white font-semibold underline underline-offset-4 hover:text-gold transition-colors"
+            >
+                Log in
+            </Link>
+        </p>
+
+        <p className="text-xs text-zinc-500 leading-relaxed">
+            By continuing, you agree to Novel Angel&apos;s{" "}
+            <Link to="/terms" className="underline hover:text-zinc-300 transition-colors">
+                Terms
+            </Link>{" "}
+            and{" "}
+            <Link to="/privacy" className="underline hover:text-zinc-300 transition-colors">
+                Privacy Policy
+            </Link>
+            .
+        </p>
+        </div>
+    </div>
+    </div>
     );
 }
 
