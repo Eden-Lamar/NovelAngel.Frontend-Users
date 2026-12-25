@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Card, CardBody } from '@heroui/card';
-import { Button } from '@heroui/button';
-import { Avatar } from '@heroui/avatar';
-import { Chip } from '@heroui/chip';
-import { FaTrophy, FaCrown } from 'react-icons/fa';
-import api from '../api/axiosInstance';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Button } from "@heroui/button";
+import { Avatar } from "@heroui/avatar";
+import { FaCrown } from "react-icons/fa";
+import { GiTwoCoins } from "react-icons/gi";
+import api from "../api/axiosInstance";
+import { sectionClass } from "./BookShelf";
+
+const formatMonth = (value) => {
+  if (!value) return "";
+  const [year, month] = value.split("-").map(Number);
+  return new Date(year, month - 1).toLocaleString("en-US", { month: "long", year: "numeric" });
+};
 
 export default function HomeLeaderboardWidget() {
   const [data, setData] = useState(null);
@@ -13,65 +19,49 @@ export default function HomeLeaderboardWidget() {
   useEffect(() => {
     let isMounted = true;
     api
-      .get('/rewards/leaderboard?limit=5')
-      .then((res) => {
-        if (isMounted) setData(res.data.data);
-      })
+      .get("/rewards/leaderboard?limit=5")
+      .then((res) => isMounted && setData(res.data.data))
       .catch(() => {});
     return () => {
       isMounted = false;
     };
   }, []);
 
-  if (!data || !data.rankings || data.rankings.length === 0) return null;
+  if (!data?.rankings?.length) return null;
 
   return (
-		<div className="relative py-2.5 md:py-5 w-full">
-			<section className="container mx-auto px-4">
-				<Card className="border border-amber-500/30 bg-custom-striped-light dark:bg-custom-striped">
-					<CardBody className="p-5 md:p-6 space-y-4">
-						<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-							<div className="flex items-center gap-2.5">
-								<FaTrophy className="text-2xl text-gold" />
-								<div>
-									<h2 className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500">
-										Monthly Top Readers ({data.month})
-									</h2>
-									<p className="text-xs text-gray-500">
-										Top 5 readers win up to 1,000 bonus coins at month-end
-									</p>
-								</div>
-							</div>
-							<Button as={Link} to="/leaderboard" size="sm" color="warning" variant="flat">
-								View Full Leaderboard
-							</Button>
-						</div>
+    <section className={sectionClass}>
+      <div className="rounded-3xl border border-divider bg-content1 p-5 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-erica font-normal text-2xl tracking-wide md:text-3xl">Top Readers 🏆</h2>
+            <p className="mt-1 text-sm text-default-500">
+              {formatMonth(data.month)} · the top 5 win up to 1,000 bonus coins
+            </p>
+          </div>
+          <Button as={Link} to="/leaderboard" radius="full" className="bg-gold font-bold text-black">
+            Full leaderboard
+          </Button>
+        </div>
 
-						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-							{data.rankings.map((entry) => (
-								<div
-									key={entry.userId}
-									className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white/60 dark:bg-gray-900/50 flex flex-col items-center text-center gap-2"
-								>
-									<div className="flex items-center gap-1 font-bold text-sm text-gold">
-										{entry.rank === 1 ? <FaCrown /> : `#${entry.rank}`}
-									</div>
-									<Avatar src={entry.avatar} name={entry.username} size="md" isBordered />
-									<p className="font-bold text-sm truncate w-full">{entry.username}</p>
-									<p className="text-xs font-semibold text-cyan-500">
-										{entry.points.toLocaleString('en-US')} pts
-									</p>
-									{entry.prizeCoins > 0 && (
-										<Chip size="sm" color="warning" variant="flat">
-											+{entry.prizeCoins.toLocaleString('en-US')} Coins
-										</Chip>
-									)}
-								</div>
-							))}
-						</div>
-					</CardBody>
-				</Card>
-			</section>
-		</div>
+        <ol className="mt-4 divide-y divide-divider">
+          {data.rankings.map((entry) => (
+            <li key={entry.userId} className="flex items-center gap-3 py-3">
+              <span className="flex w-7 shrink-0 justify-center text-sm font-bold text-default-500">
+                {entry.rank === 1 ? <FaCrown className="text-lg text-gold" /> : entry.rank}
+              </span>
+              <Avatar src={entry.avatar} name={entry.username} size="sm" className="shrink-0" />
+              <p className="min-w-0 flex-1 truncate font-semibold">{entry.username}</p>
+              {entry.prizeCoins > 0 && (
+                <span className="hidden items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-xs font-bold text-gold sm:flex">
+                  <GiTwoCoins /> {entry.prizeCoins.toLocaleString("en-US")}
+                </span>
+              )}
+              <span className="shrink-0 text-sm font-extrabold">{entry.points.toLocaleString("en-US")} pts</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
