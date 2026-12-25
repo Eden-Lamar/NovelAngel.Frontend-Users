@@ -145,7 +145,7 @@ export default function HorizontalScrollContainer({
           onClick={() => scrollByAmount(-1)}
           className="absolute -left-10 top-1/2 -translate-y-1/2 z-30 bg-black/60 hover:bg-black/80 
             text-white backdrop-blur-sm md:opacity-0 md:group-hover/container:opacity-100 
-            transition-opacity duration-300 h-1/2 w-8 rounded-lg mr-10"
+            transition-opacity max-md:!hidden duration-300 h-1/2 w-8 rounded-lg mr-10"
         >
           <IoChevronBack className="text-3xl" />
         </Button>
@@ -159,7 +159,7 @@ export default function HorizontalScrollContainer({
           onClick={() => scrollByAmount(1)}
           className="absolute -right-10 top-1/2 -translate-y-1/2 z-30 bg-black/60 hover:bg-black/80 
             text-white backdrop-blur-sm md:opacity-0 md:group-hover/container:opacity-100 
-            transition-opacity duration-300 h-1/2 w-8 rounded-lg"
+            transition-opacity max-md:!hidden duration-300 h-1/2 w-8 rounded-lg"
         >
           <IoChevronForward className="text-3xl" />
         </Button>
