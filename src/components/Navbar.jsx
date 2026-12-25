@@ -6,7 +6,7 @@ import { Button } from "@heroui/button";
 import { GiTwoCoins, GiTrophy } from "react-icons/gi";
 import { useState, useEffect } from "react";
 import { CiCloudMoon } from "react-icons/ci";
-import { PiCloudSun } from "react-icons/pi";
+import { PiCloudSun, PiSparkleFill } from "react-icons/pi";
 import { RiShieldStarLine, RiHome5Line, RiHome5Fill, RiBookOpenLine, RiBookOpenFill, RiCompass3Line, RiCompass3Fill, RiGiftLine, RiGiftFill } from "react-icons/ri";
 import { useAuth } from "../context/useAuth";
 import NewBadge from "./NewBadge";
@@ -152,11 +152,12 @@ function NavbarSticky() {
                     <DropdownItem key="coins" as={Link} to="/rewards" className="h-12 gap-2">
                       <div className="flex items-center justify-between w-full">
                         <span className="flex items-center gap-1.5 font-semibold">
-                          <GiTwoCoins className="text-lg text-yellow-500" />
+                          <GiTwoCoins className="text-lg text-gold" />
                           {coins?.toLocaleString() ?? 0} Coins
                         </span>
-                        <span className="text-xs font-semibold text-cyan-500">
-                          +{bonusCoins.toLocaleString()} Bonus
+                        <span className="flex items-center gap-1 text-xs font-semibold text-cyan-500">
+                          <PiSparkleFill aria-hidden="true" className="text-sm" />
+                          {bonusCoins.toLocaleString()} Bonus
                         </span>
                       </div>
                     </DropdownItem>
@@ -270,24 +271,31 @@ function NavbarSticky() {
                   <span className="text-sm font-semibold text-amber-500">Admin</span>
                 </NavbarItem>
               ) : (
-                <NavbarItem className="flex items-center gap-3">
-                  <Link
-                    to="/buy-coins"
-                    title="Purchased Coins (Never Expire)"
-                    className="flex items-center gap-1 hover:opacity-80 transition-opacity"
-                  >
-                    <GiTwoCoins className="text-lg text-gold" />
-                    <span className="text-sm font-semibold">{coins?.toLocaleString() ?? 0}</span>
-                  </Link>
-                  <Link
-                    to="/rewards"
-                    title="Bonus Coins (Expire Monthly)"
-                    className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/40 hover:bg-cyan-500/20 transition-colors"
-                  >
-                    <span className="text-xs font-bold text-cyan-500">
-                      +{bonusCoins.toLocaleString()} Bonus
-                    </span>
-                  </Link>
+                <NavbarItem>
+                  <div className="flex items-center rounded-full border border-divider bg-content2/60 p-0.5">
+                    <Link
+                      to="/buy-coins"
+                      title="Purchased coins (never expire). Tap to buy more"
+                      aria-label={`${coins?.toLocaleString() ?? 0} purchased coins. Buy more`}
+                      className="group flex items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 transition-colors hover:bg-gold/10"
+                    >
+                      <GiTwoCoins aria-hidden="true" className="text-lg text-gold" />
+                      <span className="text-sm font-bold tabular-nums">{coins?.toLocaleString() ?? 0}</span>
+                      
+                    </Link>
+
+                    <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-divider" />
+
+                    <Link
+                      to="/rewards"
+                      title="Bonus coins (expire monthly)"
+                      aria-label={`${bonusCoins.toLocaleString()} bonus coins. Open rewards`}
+                      className="flex items-center gap-1.5 rounded-full py-1 pl-2 pr-3 transition-colors hover:bg-cyan-500/10"
+                    >
+                      <PiSparkleFill aria-hidden="true" className="text-base text-cyan-500" />
+                      <span className="text-sm font-bold tabular-nums text-cyan-500">{bonusCoins.toLocaleString()}</span>
+                    </Link>
+                  </div>
                 </NavbarItem>
               )}
 
