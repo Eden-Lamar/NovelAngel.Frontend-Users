@@ -1,431 +1,382 @@
 import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import api from "../api/axiosInstance";
-import { FaEdit, FaSave, FaTimes } from "react-icons/fa";
+import { FaEdit, FaSave, FaTimes, FaCheckCircle } from "react-icons/fa";
+import { VscVerifiedFilled } from "react-icons/vsc";
 import { FiUpload } from "react-icons/fi";
 import { LuTrash2, LuMail } from "react-icons/lu";
-import { GoPerson } from "react-icons/go";
-import { PiCoinsFill } from "react-icons/pi";
+import { GiTwoCoins } from "react-icons/gi";
+import { PiSparkleFill } from "react-icons/pi";
 import { RiShieldStarLine } from "react-icons/ri";
-import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
-import {Avatar} from "@heroui/avatar";
+import { Avatar } from "@heroui/avatar";
+import { Skeleton } from "@heroui/skeleton";
 import AlertMessage from "../components/AlertMessage";
-import { useAuth } from "../context/useAuth"
+import { useAuth } from "../context/useAuth";
 import SubscribedNovels from "../components/SubscribedNovels";
 
+const panel = "rounded-3xl border border-divider bg-content1 shadow-sm";
+const inputClasses = { inputWrapper: "border-divider", label: "font-semibold" };
+
+function WalletTile({ to, icon, label, amount, hint, tone }) {
+  return (
+    <Link
+      to={to}
+      className={`group flex items-center gap-3 rounded-2xl border p-3.5 transition-all hover:-translate-y-0.5 hover:shadow-md ${tone.box}`}
+    >
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl ${tone.icon}`}>{icon}</span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-default-500">{label}</p>
+        <p className={`font-erica text-2xl tabular-nums tracking-wide ${tone.text}`}>{amount.toLocaleString()}</p>
+      </div>
+      <span className="ml-auto hidden text-xs font-semibold text-default-400 transition-colors group-hover:text-foreground sm:block">
+        {hint} →
+      </span>
+    </Link>
+  );
+}
+
 function Profile() {
-    const { auth } = useAuth();
-    const [user, setUser] = useState(null);
-    const [isEditing, setIsEditing] = useState(false);
-    const [formData, setFormData] = useState({ username: '', email: '', avatar: null, removeAvatar: false });
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState(null);
-    const [previewUrl, setPreviewUrl] = useState(null);
-		const [resendingEmail, setResendingEmail] = useState(false);
-		const [verifyFeedback, setVerifyFeedback] = useState('');
-    const fileInputRef = useRef(null);
+  const { auth } = useAuth();
+  const [user, setUser] = useState(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState({ username: "", email: "", avatar: null, removeAvatar: false });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [verifyFeedback, setVerifyFeedback] = useState("");
+  const fileInputRef = useRef(null);
 
-    const DEFAULT_AVATAR = user?.username;
-
-    // Fetch user profile
-    useEffect(() => {
-        const fetchData = async () => {
-            setLoading(true);
-            try {
-                const profileResponse = await api.get('/user/profile', {
-                    headers: { Authorization: `Bearer ${auth?.token}` }
-                });
-                setUser(profileResponse.data.data);
-                setFormData({
-                    username: profileResponse.data.data.username,
-                    email: profileResponse.data.data.email,
-                    avatar: null,
-                    removeAvatar: false
-                });
-                setError(null);
-            } catch (err) {
-                const errorMessage = err.response?.data?.message || "Failed to load profile.";
-                setError(errorMessage);
-                console.error("Error fetching data:", errorMessage);
-            } finally {
-                setLoading(false);
-            }
-        };
-        if (auth?.token) fetchData();
-    }, [auth?.token]);
-
-			// Watch avatar changes for live preview
-    useEffect(() => {
-        if (formData.avatar) {
-            const objectUrl = URL.createObjectURL(formData.avatar);
-            setPreviewUrl(objectUrl);
-            return () => URL.revokeObjectURL(objectUrl);
-        } else {
-            setPreviewUrl(null);
-        }
-    }, [formData.avatar]);
-
-    // // Clear error after 5 seconds
-    // useEffect(() => {
-    //     if (error) {
-    //         const timer = setTimeout(() => setError(null), 5000);
-    //         return () => clearTimeout(timer);
-    //     }
-    // }, [error]);
-
-    // Handle form input changes
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
-    // Handle avatar change
-    const handleAvatarChange = (e) => {
-			const file = e.target.files[0];
-			if (file) {
-				setFormData((prev) => ({
-					...prev,
-					avatar: file,
-					removeAvatar: false,
-				}));
-			}
-			e.target.value = "";
-    };
-
-    // Handle profile update
-    const handleSave = async () => {
-        try {
-            setSaving(true);
-            const data = new FormData();
-            data.append('username', formData.username);
-            data.append('email', formData.email);
-        
-            if (formData.avatar) {
-                data.append('avatar', formData.avatar);
-            } else if (formData.removeAvatar) {
-                data.append('removeAvatar', true);
-            }
-
-            const response = await api.put('/user/profile', data, {
-                headers: {
-                    Authorization: `Bearer ${auth?.token}`,
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
-            setUser(response.data.data);
-            setIsEditing(false);
-
-            setFormData((prev) => ({
-                ...prev,
-                avatar: null,
-                removeAvatar: false,
-            }));
-            setPreviewUrl(null);
-            setError(null);
-        } catch (err) {
-            const errorMessage = err.response?.data?.message || "Failed to update profile.";
-            setError(errorMessage);
-            console.error("Error updating profile:", errorMessage);
-        } finally {
-            setSaving(false);
-        }
-    };
-    // Cancel editing
-    const handleCancel = () => {
-        setIsEditing(false);
-        setFormData({
-            username: user?.username || '',
-            email: user?.email || '',
-            avatar: null,
-            removeAvatar: false,
+  // Fetch user profile
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const profileResponse = await api.get("/user/profile", {
+          headers: { Authorization: `Bearer ${auth?.token}` },
         });
-        setPreviewUrl(null);
+        setUser(profileResponse.data.data);
+        setFormData({
+          username: profileResponse.data.data.username,
+          email: profileResponse.data.data.email,
+          avatar: null,
+          removeAvatar: false,
+        });
+        setError(null);
+      } catch (err) {
+        const errorMessage = err.response?.data?.message || "Failed to load profile.";
+        setError(errorMessage);
+        console.error("Error fetching data:", errorMessage);
+      } finally {
+        setLoading(false);
+      }
     };
+    if (auth?.token) fetchData();
+  }, [auth?.token]);
 
-		// Resend email verification link
-		const handleResendVerification = async () => {
-			setResendingEmail(true);
-			setVerifyFeedback('');
-			try {
-				const res = await api.post('/user/resend-verification');
-				setVerifyFeedback(res.data.message || 'Verification email sent! Please check your inbox.');
-			} catch (err) {
-				setError(err.response?.data?.message || 'Could not resend verification email.');
-			} finally {
-				setResendingEmail(false);
-			}
-		};
+  // Watch avatar changes for live preview
+  useEffect(() => {
+    if (formData.avatar) {
+      const objectUrl = URL.createObjectURL(formData.avatar);
+      setPreviewUrl(objectUrl);
+      return () => URL.revokeObjectURL(objectUrl);
+    } else {
+      setPreviewUrl(null);
+    }
+  }, [formData.avatar]);
 
-    return (
-        <main className="container mx-auto p-4 max-w-5xl">
-            {/* Error Alert */}
-            {error && (
-              <AlertMessage message={error } onClose={() => setError(null)} />
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAvatarChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setFormData((prev) => ({ ...prev, avatar: file, removeAvatar: false }));
+    }
+    e.target.value = "";
+  };
+
+  const handleRemoveAvatar = () => {
+    setFormData((prev) => ({ ...prev, avatar: null, removeAvatar: true }));
+    setPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      const data = new FormData();
+      data.append("username", formData.username);
+      data.append("email", formData.email);
+
+      if (formData.avatar) {
+        data.append("avatar", formData.avatar);
+      } else if (formData.removeAvatar) {
+        data.append("removeAvatar", true);
+      }
+
+      const response = await api.put("/user/profile", data, {
+        headers: {
+          Authorization: `Bearer ${auth?.token}`,
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      setUser(response.data.data);
+      setIsEditing(false);
+      setFormData((prev) => ({ ...prev, avatar: null, removeAvatar: false }));
+      setPreviewUrl(null);
+      setError(null);
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || "Failed to update profile.";
+      setError(errorMessage);
+      console.error("Error updating profile:", errorMessage);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setIsEditing(false);
+    setFormData({
+      username: user?.username || "",
+      email: user?.email || "",
+      avatar: null,
+      removeAvatar: false,
+    });
+    setPreviewUrl(null);
+  };
+
+  const handleResendVerification = async () => {
+    setResendingEmail(true);
+    setVerifyFeedback("");
+    try {
+      const res = await api.post("/user/resend-verification");
+      setVerifyFeedback(res.data.message || "Verification email sent! Please check your inbox.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not resend verification email.");
+    } finally {
+      setResendingEmail(false);
+    }
+  };
+
+  const isAdmin = user?.role === "admin";
+  const avatarSrc = previewUrl || (!formData.removeAvatar && user?.avatar) || undefined;
+  const hasAvatar = Boolean(previewUrl || formData.avatar || (user?.avatar && !formData.removeAvatar));
+
+  return (
+    <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 md:py-10">
+      {error && <AlertMessage message={error} onClose={() => setError(null)} />}
+
+      {/* Header card */}
+      {loading ? (
+        <div className={`${panel} overflow-hidden`}>
+          <Skeleton className="h-24 w-full rounded-none" />
+          <div className="space-y-4 p-6">
+            <Skeleton className="-mt-16 h-28 w-28 rounded-full" />
+            <Skeleton className="h-7 w-48 rounded-lg" />
+            <Skeleton className="h-4 w-64 rounded-lg" />
+          </div>
+        </div>
+      ) : user ? (
+        <section className={`${panel} overflow-hidden`}>
+          {/* Cover band */}
+          <div aria-hidden="true" className="h-24 bg-gradient-to-r from-gold/25 via-content2 to-cyan-500/25 md:h-28" />
+
+          <div className="px-5 pb-6 md:px-8">
+            <div className="-mt-14 flex flex-col items-center gap-4 sm:flex-row sm:items-end">
+              {/* Avatar */}
+              <div className="relative shrink-0">
+                <Avatar
+                  src={avatarSrc}
+                  name={user.username}
+                  alt={user.username}
+                  className="h-28 w-28 bg-content2 text-3xl ring-4 ring-content1"
+                  radius="full"
+                />
+
+                {isEditing && (
+                  <div className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">
+                    <input type="file" accept="image/*" ref={fileInputRef} className="hidden" onChange={handleAvatarChange} />
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      aria-label="Upload new photo"
+                      onPress={() => fileInputRef.current?.click()}
+                      radius="full"
+                      className="bg-gold text-black shadow-md"
+                    >
+                      <FiUpload className="text-base" />
+                    </Button>
+                    {hasAvatar && (
+                      <Button
+                        isIconOnly
+                        size="sm"
+                        aria-label="Remove photo"
+                        onPress={handleRemoveAvatar}
+                        radius="full"
+                        color="danger"
+                        className="shadow-md"
+                      >
+                        <LuTrash2 className="text-base" />
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Name + email */}
+              <div className="min-w-0 flex-1 text-center sm:pb-1 sm:text-left">
+                <h1 className="truncate font-erica text-3xl font-normal tracking-wide md:text-4xl">{user.username}</h1>
+                <p className="mt-1 flex items-center justify-center gap-2 text-sm text-default-500 sm:justify-start">
+                  <LuMail aria-hidden="true" className="shrink-0" />
+                  <span className="truncate">{user.email}</span>
+                  {user.isEmailVerified && (
+                    <VscVerifiedFilled  aria-label="Email verified" title="Email verified" className="shrink-0 text-blue-500" />
+                  )}
+                </p>
+                {isAdmin && (
+                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-500">
+                    <RiShieldStarLine aria-hidden="true" /> Admin
+                  </span>
+                )}
+              </div>
+
+              {!isEditing && (
+                <Button
+                  radius="full"
+                  variant="bordered"
+                  className="font-semibold"
+                  startContent={<FaEdit />}
+                  onPress={() => setIsEditing(true)}
+                >
+                  Edit profile
+                </Button>
+              )}
+            </div>
+
+            {/* Wallets */}
+            {!isAdmin && (
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <WalletTile
+                  to="/buy-coins"
+                  icon={<GiTwoCoins />}
+                  label="Purchased coins"
+                  amount={user.coinBalance ?? 0}
+                  hint="Buy more"
+                  tone={{ box: "border-gold/25 bg-gold/5", icon: "bg-gold/15 text-gold", text: "text-gold" }}
+                />
+                <WalletTile
+                  to="/rewards"
+                  icon={<PiSparkleFill />}
+                  label="Bonus coins"
+                  amount={user.bonusCoinBalance ?? 0}
+                  hint="Earn more"
+                  tone={{ box: "border-cyan-500/25 bg-cyan-500/5", icon: "bg-cyan-500/15 text-cyan-500", text: "text-cyan-500" }}
+                />
+              </div>
             )}
 
-            <div className="flex flex-col gap-6">
-                {/* Profile Header Card */}
-                {loading ? (
-                    <Card className="bg-base-200">
-                        <CardBody>
-                            <div className="flex flex-col sm:flex-row items-center gap-6">
-                                <div className="relative">
-                                    <div className="skeleton w-32 h-32 rounded-full"></div>
-                                </div>
-                                <div className="flex-1 space-y-3 w-full">
-                                    <div className="skeleton h-8 w-48"></div>
-                                    <div className="skeleton h-5 w-64"></div>
-                                    <div className="skeleton h-5 w-32"></div>
-                                </div>
-                                <div className="skeleton h-10 w-32"></div>
-                            </div>
-                        </CardBody>
-                    </Card>
-                ) : user ? (
-                    <Card className="bg-custom-striped-light dark:bg-custom-striped">
-                        <CardBody>
-                            <div className="flex flex-col sm:flex-row items-center gap-6">
-                                {/* Avatar Section */}
-                                <div className="relative">
-                                    <Avatar
-                                        src={
-                                            previewUrl
-                                                ? previewUrl
-                                                : !formData.removeAvatar && user.avatar
-                                                ? user.avatar
-                                                : undefined
-                                        }
-																				name={user.username}
-                                        alt={user.username}
-                                        className="w-32 h-32 text-3xl"
-																				radius="full"
-                                        isBordered
-                                    />
-                                    
-                                    {/* Avatar Edit Controls */}
-                                    {isEditing && (
-                                        <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 flex gap-2 px-3 py-2 rounded-full shadow-lg">
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                ref={fileInputRef}
-                                                className="hidden"
-                                                onChange={handleAvatarChange}
-                                            />
-                                            <Button
-																								isIconOnly
-                                                aria-label="upload"
-                                                onClick={() => fileInputRef.current?.click()}
-                                                // className="h-7 w-15"
-																								color="primary"
-																								radius="full"
-																								variant="flat"
-                                            >
-                                                <FiUpload className="text-lg" />
-                                            </Button>
-                                            {(previewUrl || formData.avatar || user.avatar) && (
-                                                <Button
-																									isIconOnly
-																									aria-label="remove"
-                                                    onClick={() => {
-                                                        setFormData((prev) => ({
-                                                            ...prev,
-                                                            avatar: null,
-                                                            removeAvatar: true,
-                                                        }));
-                                                        setPreviewUrl(null);
-																												if (fileInputRef.current) {
-																													fileInputRef.current.value = ""; // 🧹 clear file input
-																												}
-                                                    }}
-																									color="danger"
-																									radius="full"
-																									variant="flat"
-                                                >
-                                                    <LuTrash2 className="text-lg" />
-                                                </Button>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
+            {/* Unverified email */}
+            {!isAdmin && !user.isEmailVerified && (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-600 dark:text-amber-400 sm:flex-row sm:items-center sm:justify-between">
+                <span>Your email isn&apos;t verified yet. Verify it to unlock referral rewards.</span>
+                <Button
+                  size="sm"
+                  radius="full"
+                  color="warning"
+                  variant="flat"
+                  className="shrink-0 font-semibold"
+                  isLoading={resendingEmail}
+                  onPress={handleResendVerification}
+                >
+                  Resend link
+                </Button>
+              </div>
+            )}
+            {verifyFeedback && (
+              <p role="status" className="mt-2 text-xs text-green-500">
+                {verifyFeedback}
+              </p>
+            )}
+          </div>
+        </section>
+      ) : null}
 
-                                {/* User Info */}
-                                <div className="flex-1 space-y-2 text-center sm:text-left">
-                                    <h2 className="text-3xl font-bold text-primary">{user.username}</h2>
-                                    <p className="flex items-center justify-start gap-2 text-gray-600 dark:text-gray-400">
-                                        <LuMail className="text-lg" />
-                                        <span>{user.email}</span>
-                                    </p>
-																		{user?.role === "admin" ? (
-																			<div className="flex items-center justify-center md:justify-start gap-1 text-sm text-amber-500">
-																					<RiShieldStarLine className="text-lg" />
-																					<span>Admin</span>
-																			</div>
-																	) : (
-                                    <>
-																			{/* Dual-Wallet Balance Display */}
-																			<div className="flex flex-wrap items-center justify-center sm:justify-start gap-3">
-																				<div className="flex items-center gap-1">
-																					<PiCoinsFill className="text-amber-500 text-base" />
-																					<span className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-																						{(user.coinBalance ?? 0).toLocaleString()} Purchased Coins
-																					</span>
-																				</div>
-																				<span className="text-gray-400">•</span>
-																				<span className="text-sm font-semibold text-cyan-500">
-																					{(user.bonusCoinBalance ?? 0).toLocaleString()} Bonus Coins
-																				</span>
-																			</div>
-
-																			{/* Unverified Email Notice + Resend Action */}
-																			{!user.isEmailVerified && (
-																				<div className="mt-2 p-3 rounded-lg bg-amber-500/10 border border-amber-500/40 text-xs text-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-																					<span>⚠️ Email unverified. Verify your email to unlock referral rewards.</span>
-																					<Button
-																						size="sm"
-																						color="warning"
-																						variant="flat"
-																						isLoading={resendingEmail}
-																						onPress={handleResendVerification}
-																					>
-																						Resend Link
-																					</Button>
-																				</div>
-																			)}
-																			{verifyFeedback && (
-																				<p className="text-xs text-green-500 mt-1">{verifyFeedback}</p>
-																			)}
-																		</>
-																	)}
-
-                                </div>
-
-                                {/* Edit Button */}
-                                {!isEditing && (
-                                    <Button
-                                        color="primary"
-                                        variant="bordered"
-                                        startContent={<FaEdit />}
-                                        onPress={() => setIsEditing(true)}
-                                    >
-                                        Edit Profile
-                                    </Button>
-                                )}
-                            </div>
-                        </CardBody>
-                    </Card>
-                ) : null}
-
-                {/* Profile Information Card */}
-                <Card className="">
-                    <CardBody>
-                        {loading ? (
-                            <div className="space-y-6">
-                                <div className="skeleton h-8 w-64"></div>
-                                <div className="space-y-4">
-                                    <div className="skeleton h-12 w-full"></div>
-                                    <div className="skeleton h-12 w-full"></div>
-                                </div>
-                            </div>
-                        ) : user ? (
-                            <div className="space-y-6">
-                                <div className="flex items-center gap-3">
-                                    <GoPerson className="text-3xl text-primary" />
-                                    <div>
-                                        <h3 className="text-2xl font-bold text-primary">Profile Information</h3>
-                                        <p className="text-sm text-base-content/60">Manage your personal details</p>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-4">
-                                    <div className="form-control">
-                                        {isEditing ? (
-                                            <Input
-                                                type="text"
-																								radius="full"
-																								label="Username"
-																								labelPlacement="outside-top"
-                                                name="username"
-                                                value={formData.username}
-                                                onChange={handleInputChange}
-                                                variant="bordered"
-                                            />
-                                        ) : (
-                                            <Input
-                                                type="text"
-																								radius="full"
-																								label="Username"
-																								labelPlacement="outside-top"
-                                                value={formData.username}
-                                                disabled
-                                            />
-                                        )}
-                                    </div>
-
-                                    <div className="form-control">
-                                        {isEditing ? (
-                                            <Input
-                                                type="email"
-                                                name="email"
-																								label="Email"
-																								radius="full"
-																								labelPlacement="outside-top"
-                                                value={formData.email}
-                                                onChange={handleInputChange}
-                                                variant="bordered"
-                                            />
-                                        ) : (
-                                            <Input
-                                                type="email"
-																								label="Email"
-																								radius="full"
-																								labelPlacement="outside-top"
-                                                value={formData.email}
-                                                disabled
-                                            />
-                                        )}
-                                    </div>
-                                </div>
-
-                                {isEditing && (
-                                    <div className="flex gap-3 justify-end">
-                                        <Button
-                                            color="danger"
-                                            variant="bordered"
-                                            startContent={<FaTimes />}
-                                            onPress={handleCancel}
-                                        >
-                                            Cancel
-                                        </Button>
-                                        <Button
-                                            color="primary"
-                                            startContent={!saving && <FaSave />}
-                                            onPress={handleSave}
-                                            isLoading={saving}
-                                        >
-                                            {saving ? "Saving..." : "Save Changes"}
-                                        </Button>
-                                    </div>
-                                )}
-                            </div>
-                        ) : null}
-                    </CardBody>
-                </Card>
-
-									{/* Subscribed Novels */}
-								{auth?.user?.role === "user" && (
-									<div className="mt-6">
-										<SubscribedNovels />
-									</div>
-								)}
+      {/* Details card */}
+      <section className={`${panel} p-5 md:p-8`}>
+        {loading ? (
+          <div className="space-y-5">
+            <Skeleton className="h-7 w-56 rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+          </div>
+        ) : user ? (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-lg font-bold">Account details</h2>
+              <p className="text-xs text-default-500">
+                {isEditing ? "Update your details, then save." : "Your personal details."}
+              </p>
             </div>
-        </main>
-    );
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <Input
+                type="text"
+                name="username"
+                label="Username"
+                labelPlacement="outside"
+                radius="lg"
+                autoComplete="username"
+                value={formData.username}
+                onChange={handleInputChange}
+                variant={isEditing ? "bordered" : "flat"}
+                isReadOnly={!isEditing}
+                classNames={inputClasses}
+              />
+              <Input
+                type="email"
+                name="email"
+                label="Email"
+                labelPlacement="outside"
+                radius="lg"
+                autoComplete="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                variant={isEditing ? "bordered" : "flat"}
+                isReadOnly={!isEditing}
+                classNames={inputClasses}
+              />
+            </div>
+
+            {isEditing && (
+              <div className="flex justify-end gap-3">
+                <Button radius="full" variant="bordered" startContent={<FaTimes />} onPress={handleCancel} isDisabled={saving}>
+                  Cancel
+                </Button>
+                <Button
+                  radius="full"
+                  className="bg-gold font-bold text-black"
+                  startContent={!saving && <FaSave />}
+                  onPress={handleSave}
+                  isLoading={saving}
+                >
+                  {saving ? "Saving..." : "Save changes"}
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : null}
+      </section>
+
+      {/* Subscribed novels */}
+      {auth?.user?.role === "user" && <SubscribedNovels />}
+    </main>
+  );
 }
 
 export default Profile;
