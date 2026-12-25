@@ -11,9 +11,9 @@ export default function BookHoverCard({ book }) {
         rounded-xl shadow-md p-4 z-30 animate-fadeIn"
     >
       {/* Title */}
-      <h4 className="font-bold text-base text-gray-800 dark:text-gray-100 mb-2 line-clamp-2 leading-5">
+      {/* <h4 className="font-bold text-base text-gray-800 dark:text-gray-100 mb-2 line-clamp-2 leading-5">
         {capitalize(book.title)}
-      </h4>
+      </h4> */}
 
       {/* Tags */}
       {book.tags?.length > 0 && (
