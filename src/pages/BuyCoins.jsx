@@ -3,6 +3,7 @@ import api from "../api/axiosInstance";
 import { FaCheck } from "react-icons/fa";
 import { SiBuymeacoffee } from "react-icons/si";
 import { ImCreditCard } from "react-icons/im";
+import { PiSparkleFill } from "react-icons/pi";
 import { Button } from "@heroui/button";
 import { Modal, ModalContent, ModalHeader, ModalBody, useDisclosure } from "@heroui/modal";
 import { useAuth } from "../context/useAuth";
@@ -87,7 +88,10 @@ function BuyCoins() {
         {isAuthenticated && (
           <p className="mt-6 inline-flex flex-wrap justify-center gap-x-4 rounded-full bg-content2 px-5 py-2 text-sm">
             <span>Your balance: <b>{balance.toLocaleString()} coins</b></span>
-            <span className="text-cyan-500 font-semibold">+{bonusBalance.toLocaleString()} bonus</span>
+            <span className="flex items-center gap-1 text-cyan-500 font-semibold">
+              <PiSparkleFill aria-hidden="true" className="text-sm" /> 
+              {bonusBalance.toLocaleString()} bonus
+              </span>
           </p>
         )}
       </header>
