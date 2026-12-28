@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Input } from "@heroui/input";
 import { Button } from "@heroui/button";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -22,6 +22,8 @@ const schema = yup.object().shape({
 
 function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const notice = location.state?.notice;
     const { login, loading, setAuth } = useAuth();
     const [serverError, setServerError] = useState("");
     const [showPassword, setShowPassword] = useState(false);
@@ -118,6 +120,16 @@ function Login() {
           </div>
         </div>
 
+        {/* Notice (e.g. after a password reset) */}
+        {notice && !serverError && (
+          <div
+            role="status"
+            className="rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-3 text-sm text-green-400"
+          >
+            {notice}
+          </div>
+        )}
+
         {/* Server Error */}
         {serverError && (
           <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
@@ -170,6 +182,15 @@ function Login() {
               </button>
             }
           />
+
+          <div className="flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="text-sm text-zinc-400 hover:text-gold transition-colors"
+            >
+              Forgot password?
+            </Link>
+          </div>
 
           <Button
             type="submit"
