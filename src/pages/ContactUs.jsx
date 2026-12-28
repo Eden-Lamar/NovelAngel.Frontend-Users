@@ -1,199 +1,156 @@
-// import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { IoArrowBack } from "react-icons/io5";
-import { FaEnvelope, FaMapMarkerAlt, FaPaperPlane, FaPhoneAlt } from "react-icons/fa";
+import { FaArrowRight, FaCheck, FaEnvelope, FaMapMarkerAlt, FaPhoneAlt, FaRegClock, FaRegCopy } from "react-icons/fa";
+
+const SUPPORT_EMAIL = "Novelangel111@gmail.com";
+const MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Support request")}`;
+const MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("8A Muhammed Ameuru, Ikotun, Lagos")}`;
+
+const cardClass =
+  "rounded-3xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#1a1b23] md:p-7";
+
+const INFO_CARDS = [
+  {
+    key: "phone",
+    label: "Phone",
+    icon: <FaPhoneAlt />,
+    href: "tel:+2349129216405",
+    value: <>+234 912 921 6405</>,
+    hint: "Tap to call",
+  },
+  {
+    key: "address",
+    label: "Business address",
+    icon: <FaMapMarkerAlt />,
+    href: MAPS_URL,
+    external: true,
+    value: (
+      <>
+        8A Muhammed Ameuru,
+        <br />
+        Ikotun, Lagos
+      </>
+    ),
+    hint: "Open in Maps",
+  },
+];
 
 const ContactUs = () => {
-  
+  const [copied, setCopied] = useState(false);
 
-  // const [formData, setFormData] = useState({
-  //   name: '',
-  //   email: '',
-  //   subject: '',
-  //   message: ''
-  // });
-
-  // const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // const handleChange = (e) => {
-  //   setFormData({ ...formData, [e.target.name]: e.target.value });
-  // };
-
-  // const handleSubmit = (e) => {
-  //   e.preventDefault();
-  //   setIsSubmitting(true);
-    
-  //   // Simulate API call
-  //   setTimeout(() => {
-  //       alert("Thank you for your message! We'll get back to you shortly.");
-  //       setIsSubmitting(false);
-  //       setFormData({ name: '', email: '', subject: '', message: '' });
-  //   }, 1500);
-  // };
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard can be blocked; the address is still visible and tappable
+    }
+  };
 
   return (
-    <div className="bg-gray-50 dark:bg-[#0f1419] py-6 px-4 md:px-8">
-      <div className="max-w-6xl mx-auto">
-        
+    <div className="min-h-screen bg-gray-50 bg-[radial-gradient(60%_40%_at_50%_0%,rgba(228,136,62,0.07),transparent)] px-4 py-8 dark:bg-[#0f1419] md:px-8 md:py-12">
+      <div className="mx-auto max-w-3xl">
         {/* Header */}
-        <div className="mb-12 text-center">
-            <Link to="/" className="inline-flex items-center gap-2 text-gold hover:text-cyan-500 transition-colors mb-6 text-sm font-medium">
-                <IoArrowBack className="text-lg" /> Back to Home
-            </Link>
-            <h1 className="text-4xl md:text-5xl py-1.5 font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-gold to-cyan-500 font-vibes">
-                Get in Touch
-            </h1>
-            <p className="text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
-                Have a question, suggestion, or just want to say hello? We'd love to hear from you.
-            </p>
-        </div>
+        <header className="mb-10 text-center">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-gold/50 hover:text-gold dark:border-white/10 dark:bg-white/5 dark:text-gray-300"
+          >
+            <IoArrowBack /> Back to home
+          </Link>
+          <h1 className="mt-6 font-erica text-4xl tracking-wide text-gold md:text-5xl">Get in touch</h1>
+          <p className="mx-auto mt-3 max-w-xl text-gray-500 dark:text-gray-400">
+            Have a question, a suggestion, or just want to say hello? We&rsquo;d love to hear from you.
+          </p>
+        </header>
 
-        <div className="w-full flex items-center justify-center">
-            
-            {/* Left Column: Contact Information Card */}
-            <div className="w-full md:w-1/3 space-y-6">
-                <div className="bg-white dark:bg-[#1a1b23] rounded-2xl shadow-xl p-8 border border-gray-100 dark:border-gray-800/50 h-full relative overflow-hidden group">
-                    
-                    {/* Decorative Background Gradients */}
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-gold/10 rounded-full blur-2xl -mr-10 -mt-10 transition-all duration-700 group-hover:bg-gold/20" />
-                    <div className="absolute bottom-0 left-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl -ml-10 -mb-10 transition-all duration-700 group-hover:bg-cyan-500/20" />
+        {/* Featured: email support */}
+        <section className="relative overflow-hidden rounded-3xl border border-gold/30 bg-white p-6 shadow-sm dark:bg-[#1a1b23] md:p-9">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold/10 blur-3xl" />
 
-                    <h3 className="text-2xl font-bold text-gray-800 dark:text-white mb-8 font-vibes-secondary relative z-10">
-                        Contact Information
-                    </h3>
-
-                    <div className="space-y-8 relative z-10">
-                        {/* Email */}
-                        <div className="flex items-start gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-gold/10 flex items-center justify-center flex-shrink-0 text-gold">
-                                <FaEnvelope className="text-xl" />
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Email Us</p>
-                                <a href="mailto:Novelangel@gmail.com" className="text-lg font-semibold text-gray-800 dark:text-gray-200 hover:text-gold transition-colors break-all">
-                                    Novelangel@gmail.com
-                                </a>
-                            </div>
-                        </div>
-												
-                        {/* Phone Number */}
-                        <div className="flex items-start gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center flex-shrink-0 text-green-500">
-                                <FaPhoneAlt className="text-xl" />
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Phone Number</p>
-                                <a href="tel:+2349129216405" className="text-lg font-semibold text-gray-800 dark:text-gray-200 hover:text-gold transition-colors">
-                                    +234 912 921 6405
-                                </a>
-                            </div>
-                        </div>
-
-                        {/* Address */}
-                        <div className="flex items-start gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center flex-shrink-0 text-cyan-500">
-                                <FaMapMarkerAlt className="text-xl" />
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Business Address</p>
-                                <p className="text-lg font-semibold text-gray-800 dark:text-gray-200 leading-snug">
-                                    8A Muhammed Ameuru, <br/>
-                                    Ikotun, Lagos
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Support Note */}
-                    <div className="mt-12 pt-8 border-t border-gray-100 dark:border-gray-800 relative z-10">
-                        <p className="text-sm text-gray-500 dark:text-gray-400 italic">
-                            "We respond to all inquiries within 24 hours."
-                        </p>
-                    </div>
-                </div>
+          <div className="relative">
+            <div className="flex items-center gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold text-xl text-black">
+                <FaEnvelope />
+              </span>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Fastest way to reach us</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">For prompt attention to any issues</p>
+              </div>
             </div>
 
-            {/* Right Column: Send Message Form */}
-            {/* <div className="lg:col-span-3">
-                <div className="bg-white dark:bg-[#1a1b23] rounded-2xl shadow-xl p-8 border border-gray-100 dark:border-gray-800/50">
-                    <h3 className="text-2xl font-bold text-gray-800 dark:text-white mb-6 font-vibes-secondary">
-                        Send us a Message
-                    </h3>
-                    
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <p className="mt-6 text-sm font-medium text-gray-500 dark:text-gray-400">Email NovelAngel</p>
+            <a
+              href={MAILTO}
+              className="mt-1 block text-[22px] font-bold text-gray-900 transition-colors [overflow-wrap:anywhere] hover:text-gold dark:text-white sm:text-3xl md:text-4xl"
+            >
+              {SUPPORT_EMAIL}
+            </a>
 
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
-                                <input 
-                                    type="text" 
-                                    name="name"
-                                    required
-                                    value={formData.name}
-                                    onChange={handleChange}
-                                    className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-[#0f1419] border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gold/50 focus:border-gold outline-none transition-all"
-                                    placeholder="Your Name"
-                                />
-                            </div>
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-gray-600 dark:text-gray-300">
+              Something wrong with your account, coins or a chapter? Email us and include the address you signed up
+              with and a short description of the issue, so we can help you faster.
+            </p>
 
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-                                <input 
-                                    type="email" 
-                                    name="email"
-                                    required
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-[#0f1419] border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gold/50 focus:border-gold outline-none transition-all"
-                                    placeholder="your@email.com"
-                                />
-                            </div>
-                        </div>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <a
+                href={MAILTO}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-gold px-7 py-3 text-sm font-bold text-black transition-colors hover:bg-gold/90"
+              >
+                Send an email <FaArrowRight className="text-xs" />
+              </a>
+              <button
+                type="button"
+                onClick={copyEmail}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 px-7 py-3 text-sm font-semibold text-gray-700 transition-colors hover:border-gold/60 hover:text-gold dark:border-white/15 dark:text-gray-200"
+              >
+                {copied ? <FaCheck className="text-green-500" /> : <FaRegCopy />}
+                {copied ? "Copied" : "Copy address"}
+              </button>
+            </div>
 
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Subject</label>
-                            <input 
-                                type="text" 
-                                name="subject"
-                                required
-                                value={formData.subject}
-                                onChange={handleChange}
-                                className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-[#0f1419] border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gold/50 focus:border-gold outline-none transition-all"
-                                placeholder="What is this about?"
-                            />
-                        </div>
+            <p className="mt-6 flex items-center gap-2 border-t border-gray-100 pt-5 text-sm text-gray-500 dark:border-white/10 dark:text-gray-400">
+              <FaRegClock className="shrink-0 text-gold" />
+              We respond to all inquiries within 24 hours.
+            </p>
+          </div>
+        </section>
 
-                        <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Message</label>
-                            <textarea 
-                                name="message"
-                                required
-                                rows="5"
-                                value={formData.message}
-                                onChange={handleChange}
-                                className="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-[#0f1419] border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gold/50 focus:border-gold outline-none transition-all resize-none"
-                                placeholder="Type your message here..."
-                            ></textarea>
-                        </div>
-
-                        <button 
-                            type="submit" 
-                            disabled={isSubmitting}
-                            className="w-full md:w-auto px-8 py-3 bg-gradient-to-r from-gold to-amber-600 text-white font-bold rounded-xl shadow-lg shadow-gold/30 hover:shadow-gold/50 hover:scale-[1.02] active:scale-95 transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            {isSubmitting ? (
-                                'Sending...'
-                            ) : (
-                                <>
-                                    Send Message <FaPaperPlane className="text-sm" />
-                                </>
-                            )}
-                        </button>
-                    </form>
-                </div>
-            </div> */}
-
+        {/* Other ways to reach us */}
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          {INFO_CARDS.map((item) => (
+            <a
+              key={item.key}
+              href={item.href}
+              {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className={`${cardClass} group block transition-colors hover:border-gold/40`}
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gold/10 text-lg text-gold">
+                {item.icon}
+              </span>
+              <p className="mt-4 text-sm font-medium text-gray-500 dark:text-gray-400">{item.label}</p>
+              <p className="mt-1 text-lg font-semibold leading-snug text-gray-900 dark:text-gray-100">{item.value}</p>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-gold opacity-80 transition-opacity group-hover:opacity-100">
+                {item.hint}
+              </p>
+            </a>
+          ))}
         </div>
+
+        {/* Footer links */}
+        <p className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
+          Looking for the fine print? Read our{" "}
+          <Link to="/terms" className="font-medium text-gold hover:underline">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link to="/privacy" className="font-medium text-gold hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );
