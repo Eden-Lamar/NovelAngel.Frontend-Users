@@ -139,9 +139,9 @@ function BuyCoins() {
         })}
       </div>
 
-      <p className="mt-10 text-center text-sm text-default-500">
+      {/* <p className="mt-10 text-center text-sm text-default-500">
         Pay by card, bank transfer or USSD. Coins are usually credited within 3 minutes.
-      </p>
+      </p> */}
 
       <Modal isOpen={isOpen} onOpenChange={onOpenChange} placement="center" scrollBehavior="inside">
         <ModalContent>
@@ -158,7 +158,7 @@ function BuyCoins() {
             <div className="rounded-xl bg-amber-500/10 p-4 text-sm">
               <p className="font-bold text-amber-600 dark:text-amber-400">Using Buy Me a Coffee?</p>
               <p className="mt-1">
-                When asked for your Novel Angel email, enter <b className="break-all">{email}</b> exactly, or your coins won’t arrive. It may auto-fill a different one, so log out of Buy Me a Coffee first.
+                You will be directed to our coin store. Add the coin package to the cart. Fill in your contact information (<b className="break-all">{email}</b>) exactly, or your coins won’t arrive. It may auto-fill a different one, so log out of Buy Me a Coffee first.
               </p>
             </div>
             <p className="text-center text-xs text-default-500">
