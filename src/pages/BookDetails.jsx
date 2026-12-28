@@ -209,7 +209,7 @@ function BookDetails() {
       {/* Blurred cover as backdrop */}
       {book && (
         <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[32rem] overflow-hidden">
-          <img src={book.bookImage} alt="" className="h-full w-full scale-125 object-cover opacity-40 blur-2xl saturate-150" />
+          <img src={book.bookImage} alt="" className="h-full w-full scale-125 object-cover opacity-60 blur-sm saturate-150" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-background/70 to-background" />
         </div>
       )}
