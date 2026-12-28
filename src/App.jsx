@@ -25,6 +25,8 @@ import ContactUs from './pages/ContactUs';
 import Rewards from './pages/Rewards';
 import VerifyEmail from './pages/VerifyEmail';
 import Leaderboard from './pages/Leaderboard';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import { useAuth } from "./context/useAuth";
 import 'animate.css';
 import "./App.css"
@@ -189,6 +191,8 @@ function App() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/contact-us" element={<ContactUs />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
           </Routes>
       </div>
 
