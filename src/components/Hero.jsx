@@ -24,7 +24,7 @@ function Hero({ books = [], loading }) {
             key={book._id}
             src={book.bookImage}
             alt=""
-            className={`absolute inset-0 h-full w-full scale-125 object-cover blur-3xl saturate-150 transition-opacity duration-1000 ${
+            className={`absolute inset-0 h-full w-full scale-125 object-cover blur-lg saturate-150 transition-opacity duration-1000 ${
               i === active ? "opacity-40 dark:opacity-50" : "opacity-0"
             }`}
           />
