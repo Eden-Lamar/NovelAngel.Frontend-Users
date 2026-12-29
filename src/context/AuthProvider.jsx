@@ -101,6 +101,20 @@ export const AuthProvider = ({ children }) => {
 		}
 	};
 
+	useEffect(() => {
+			if (!auth?.token) return;
+
+			const onVisible = () => {
+				if (document.visibilityState === "visible") refreshUser();
+			};
+
+			refreshUser();
+			document.addEventListener("visibilitychange", onVisible);
+			return () => document.removeEventListener("visibilitychange", onVisible);
+			
+		}, [auth?.token]);
+
+
 		const value = {
 				auth,
 				login,
