@@ -251,7 +251,7 @@ function BookReader() {
                 <p className="mt-0.5 text-xs opacity-80">{rewardBanner.details}</p>
               </div>
             </div>
-            <button onClick={dismissRewardBanner} aria-label="Close reward notification" className="font-bold opacity-70 hover:opacity-100">✕</button>
+            <button onClick={dismissRewardBanner} aria-label="Close reward notification" className="font-bold opacity-70 cursor-pointer hover:opacity-100">✕</button>
           </div>
         </div>
       )}
