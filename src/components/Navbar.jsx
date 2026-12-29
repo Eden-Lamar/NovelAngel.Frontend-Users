@@ -10,6 +10,7 @@ import { PiCloudSun, PiSparkleFill } from "react-icons/pi";
 import { RiShieldStarLine, RiHome5Line, RiHome5Fill, RiBookOpenLine, RiBookOpenFill, RiCompass3Line, RiCompass3Fill, RiGiftLine, RiGiftFill } from "react-icons/ri";
 import { useAuth } from "../context/useAuth";
 import NewBadge from "./NewBadge";
+import BonusCelebration from "./BonusCelebration";
 
 function NavbarSticky() {
   const location = useLocation();
@@ -64,8 +65,42 @@ function NavbarSticky() {
     ? baseMenuItems.filter((item) => item.name !== "Buy Coins" && item.name !== "Rewards")
     : baseMenuItems;
 
+  // Coin balances pill. The same element is used on desktop and mobile.
+  const coinPill = isAdmin ? null : (
+    <div className="flex items-center rounded-full border border-divider bg-content2/60 p-0.5">
+      <Link
+        to="/buy-coins"
+        title="Purchased coins (never expire). Tap to buy more"
+        aria-label={`${coins?.toLocaleString() ?? 0} purchased coins. Buy more`}
+        className="group flex items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 transition-colors hover:bg-gold/10"
+      >
+        <GiTwoCoins aria-hidden="true" className="text-lg text-gold" />
+        <span className="text-sm font-bold tabular-nums">{coins?.toLocaleString() ?? 0}</span>
+        {/* <span
+          aria-hidden="true"
+          className="flex h-4 w-4 items-center justify-center rounded-full bg-gold text-[11px] font-black leading-none text-black transition-transform group-hover:scale-110"
+        >
+          +
+        </span> */}
+      </Link>
+
+      <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-divider" />
+
+      <Link
+        to="/rewards"
+        title="Bonus coins (expire monthly)"
+        aria-label={`${bonusCoins.toLocaleString()} bonus coins. Open rewards`}
+        className="flex items-center gap-1.5 rounded-full py-1 pl-2 pr-3 transition-colors hover:bg-cyan-500/10"
+      >
+        <PiSparkleFill aria-hidden="true" className="text-base text-cyan-500" />
+        <span className="text-sm font-bold tabular-nums text-cyan-500">{bonusCoins.toLocaleString()}</span>
+      </Link>
+    </div>
+  );
+
   return (
     <>
+      <BonusCelebration />
       <Navbar
         position={isBookReaderPage ? "static" : "sticky"}
         classNames={{
@@ -123,7 +158,8 @@ function NavbarSticky() {
 
         {/* Mobile - Avatar Dropdown (show only if logged in) */}
         {isAuthenticated && (
-          <NavbarContent className="md:hidden" justify="end">
+          <NavbarContent className="md:hidden gap-2" justify="end">
+            {!isAdmin && <NavbarItem>{coinPill}</NavbarItem>}
             <NavbarItem>
               <Dropdown placement="bottom-end">
                 <DropdownTrigger>
@@ -141,24 +177,11 @@ function NavbarSticky() {
                     <p className="font-semibold">{user?.email}</p>
                   </DropdownItem>
 
-                  {isAdmin ? (
+                  {isAdmin && (
                     <DropdownItem key="admin-status" className="h-10 gap-2">
                       <div className="flex items-center gap-2">
                         <RiShieldStarLine className="text-lg text-amber-500" />
                         <span className="font-semibold text-amber-500">Admin</span>
-                      </div>
-                    </DropdownItem>
-                  ) : (
-                    <DropdownItem key="coins" as={Link} to="/rewards" className="h-12 gap-2">
-                      <div className="flex items-center justify-between w-full">
-                        <span className="flex items-center gap-1.5 font-semibold">
-                          <GiTwoCoins className="text-lg text-gold" />
-                          {coins?.toLocaleString() ?? 0} Coins
-                        </span>
-                        <span className="flex items-center gap-1 text-xs font-semibold text-cyan-500">
-                          <PiSparkleFill aria-hidden="true" className="text-sm" />
-                          {bonusCoins.toLocaleString()} Bonus
-                        </span>
                       </div>
                     </DropdownItem>
                   )}
@@ -271,32 +294,7 @@ function NavbarSticky() {
                   <span className="text-sm font-semibold text-amber-500">Admin</span>
                 </NavbarItem>
               ) : (
-                <NavbarItem>
-                  <div className="flex items-center rounded-full border border-divider bg-content2/60 p-0.5">
-                    <Link
-                      to="/buy-coins"
-                      title="Purchased coins (never expire). Tap to buy more"
-                      aria-label={`${coins?.toLocaleString() ?? 0} purchased coins. Buy more`}
-                      className="group flex items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 transition-colors hover:bg-gold/10"
-                    >
-                      <GiTwoCoins aria-hidden="true" className="text-lg text-gold" />
-                      <span className="text-sm font-bold tabular-nums">{coins?.toLocaleString() ?? 0}</span>
-                      
-                    </Link>
-
-                    <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-divider" />
-
-                    <Link
-                      to="/rewards"
-                      title="Bonus coins (expire monthly)"
-                      aria-label={`${bonusCoins.toLocaleString()} bonus coins. Open rewards`}
-                      className="flex items-center gap-1.5 rounded-full py-1 pl-2 pr-3 transition-colors hover:bg-cyan-500/10"
-                    >
-                      <PiSparkleFill aria-hidden="true" className="text-base text-cyan-500" />
-                      <span className="text-sm font-bold tabular-nums text-cyan-500">{bonusCoins.toLocaleString()}</span>
-                    </Link>
-                  </div>
-                </NavbarItem>
+                <NavbarItem>{coinPill}</NavbarItem>
               )}
 
               <NavbarItem>
@@ -409,13 +407,6 @@ function NavbarSticky() {
                         <ActiveIcon className="text-2xl" />
                       ) : (
                         <Icon className="text-2xl" />
-                      )}
-                      {item.isNew && (
-                        <span
-                          className={`absolute top-2 right-2 h-2 w-2 rounded-full ${
-                            item.badgeVariant === "crimson" ? "bg-rose-500" : "bg-cyan-400"
-                          }`}
-                        />
                       )}
                     </>
                   )}
