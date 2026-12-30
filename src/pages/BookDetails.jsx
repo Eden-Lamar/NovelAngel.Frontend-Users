@@ -108,12 +108,12 @@ function BookDetails() {
 
   // Floating "Read" button appears on mobile once the main one scrolls away
   useEffect(() => {
-    const button = playButtonRef.current;
-    if (!button) return;
+     const button = playButtonRef.current;
+    if (loading || !button) return;
     const observer = new IntersectionObserver(([entry]) => setShowFloatingButton(!entry.isIntersecting), { threshold: 0 });
     observer.observe(button);
     return () => observer.disconnect();
-  }, [book]);
+  }, [book, loading]);
 
   useEffect(() => {
     if (loading) document.title = "Loading Book… | Novel Angel";
@@ -454,8 +454,9 @@ function BookDetails() {
 						<BookRecommendations />
 				</div>
 
+
       {/* Mobile floating read button, sits above the bottom nav */}
-      {showFloatingButton && book && (
+      {showFloatingButton && book && !loading && (
         <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 px-4 md:hidden animate__animated animate__fadeInUp">
           <Button as={Link} to={getReadLink()} radius="full" size="lg" startContent={readIcon} className="w-full bg-gold font-bold text-black shadow-xl">
             {readLabel}
